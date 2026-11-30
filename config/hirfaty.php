@@ -83,4 +83,30 @@ return [
         explode(',', (string) env('GOOGLE_FEED_SHIPPING_COUNTRIES', 'MA,FR,BE,CH,ES,IT,DE,NL,GB,US,CA,AE,SA,QA')),
     ))),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Storefront promotion
+    |--------------------------------------------------------------------------
+    |
+    | The campaign announced on the storefront — the popup, the homepage
+    | banner and the strip over the catalogue (PromotionService). It only
+    | *announces*: the discounts themselves are each piece's sale price, set
+    | on the product form, and "Discover the selection" lists exactly those.
+    |
+    | Live between `starts_at` and `ends_at` (Moroccan time; either may be
+    | empty for open-ended), so it switches itself off after the campaign
+    | without a deploy. `percent` is the "up to" figure on the banner. Change
+    | `id` for each new campaign: a visitor who closed the popup is remembered
+    | per id, so a new id is shown to everyone again.
+    |
+    */
+
+    'promotion' => [
+        'enabled' => (bool) env('PROMO_ENABLED', true),
+        'id' => env('PROMO_ID', 'year-end-2026'),
+        'percent' => (int) env('PROMO_PERCENT', 30),
+        'starts_at' => env('PROMO_STARTS_AT'),
+        'ends_at' => env('PROMO_ENDS_AT', '2026-12-31 23:59:59'),
+    ],
+
 ];

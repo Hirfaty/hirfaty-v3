@@ -261,4 +261,24 @@ return [
 
     // ── Mention sous les prix des produits ──────────────────────────────
     'tax_included' => '(taxes comprises)',
+
+    // ── Campagne promotionnelle (popup, bannière d'accueil, catalogue) ──
+    'promo.eyebrow' => 'Spécial fin d’année',
+    'promo.up_to' => 'Jusqu’à',
+    'promo.percent' => '-:value %',
+    'promo.on_selection' => 'sur toute la sélection',
+    'promo.cta' => 'Découvrir la sélection',
+    'promo.later' => 'Plus tard',
+    'promo.close' => 'Fermer',
+    'promo.until' => 'Offre valable jusqu’au :date',
+    'promo.tag.furniture' => 'Mobilier',
+    'promo.tag.decoration' => 'Décoration',
+    'promo.tag.crafts' => 'Artisanat',
+    'promo.tag.hospitality' => 'Aménagement hôtelier',
+    'promo.delivery' => 'Livraison au Maroc et à l’international',
+    'promo.image_alt' => 'Salon marocain : canapé arrondi, lanternes en laiton ciselé et table basse dorée',
+    'promo.filter' => 'Promotions',
+    'promo.strip_show' => 'Voir les promotions',
+    'promo.strip_all' => 'Voir toute la collection',
+    'promo.empty' => 'Aucune pièce en promotion pour le moment.',
 ];

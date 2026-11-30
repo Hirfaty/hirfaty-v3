@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Services\AdminNotificationService;
 use App\Services\CurrencyService;
 use App\Services\PriceModeService;
+use App\Services\PromotionService;
 use App\Services\ReviewService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -87,6 +88,11 @@ class HandleInertiaRequests extends Middleware
              * pro minimum-quantity hints.
              */
             'priceMode' => fn () => app(PriceModeService::class)->payload($request),
+            /*
+             * The storefront campaign (popup, homepage banner, catalogue
+             * strip), or null outside its dates — see PromotionService.
+             */
+            'promotion' => fn () => app(PromotionService::class)->payload($request),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'cart' => fn () => $this->getSharedCart($request),
             'navCategories' => fn () => $this->getNavCategories(),

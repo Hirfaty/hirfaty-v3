@@ -9,6 +9,7 @@ import CategoriesMegaMenu from '@/components/CategoriesMegaMenu';
 import { ZellijStarIcon } from '@/components/home/CraftIcons';
 import PriceModeChooser from '@/components/PriceModeChooser';
 import PriceModeSwitch from '@/components/PriceModeSwitch';
+import PromoPopup from '@/components/promo/PromoPopup';
 import RegionMenu from '@/components/RegionMenu';
 import SearchPanel from '@/components/SearchPanel';
 import {
@@ -336,6 +337,13 @@ export const SiteHeader = ({
              * header is the one thing every storefront page has.
              */}
             <PriceModeChooser />
+
+            {/*
+             * The campaign popup ("jusqu'à −30 %"). Last of the three on
+             * purpose: it waits for the chooser and for any open dialog, so
+             * a visitor is never handed two popups at once.
+             */}
+            <PromoPopup />
 
             <div className="relative container flex items-center justify-between gap-6 py-5">
                 <Link

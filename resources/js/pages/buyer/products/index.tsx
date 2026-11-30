@@ -6,11 +6,13 @@ import {
     ChevronRight,
     Loader2,
     PackageSearch,
+    Percent,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { CollectionCard } from '@/components/buyer/CollectionCard';
 import type { ListingProduct } from '@/components/buyer/ProductCard';
 import ProPriceNotice from '@/components/buyer/ProPriceNotice';
+import PromoStrip from '@/components/promo/PromoStrip';
 import SiteFooter from '@/components/SiteFooter';
 import SiteHeader from '@/components/SiteHeader';
 import { useCurrency } from '@/hooks/use-currency';
@@ -19,6 +21,8 @@ import { useTranslation } from '@/hooks/use-translation';
 type Filters = {
     search: string;
     category_id: string;
+    /** Only the pieces whose sale price undercuts their list price. */
+    promo: boolean;
 };
 
 /**
@@ -51,6 +55,8 @@ type Props = {
     };
     categories: FilterCategory[];
     filters: Filters;
+    /** Whether any piece is on sale for this price list (the rail's filter). */
+    hasOffers: boolean;
     audience: 'individual' | 'professional';
     /** Product ids the signed-in buyer has already wishlisted. */
     wishlisted: number[];
@@ -65,6 +71,7 @@ export default function ProductsIndex({
     pagination,
     categories,
     filters,
+    hasOffers,
     audience,
     wishlisted,
     canWishlist,
@@ -169,6 +176,7 @@ export default function ProductsIndex({
         const next = {
             search: filters.search,
             category_id: filters.category_id,
+            promo: filters.promo,
             ...overrides,
         };
 
@@ -177,6 +185,7 @@ export default function ProductsIndex({
             {
                 search: next.search || undefined,
                 category_id: next.category_id || undefined,
+                promo: next.promo ? 1 : undefined,
             },
             {
                 preserveState: true,
@@ -209,7 +218,11 @@ export default function ProductsIndex({
         : undefined;
 
     const hasActiveFilters =
-        Boolean(filters.search) || Boolean(filters.category_id);
+        Boolean(filters.search) ||
+        Boolean(filters.category_id) ||
+        filters.promo;
+
+    const togglePromo = () => applyFilters({ promo: !filters.promo });
 
     return (
         <>
@@ -233,6 +246,35 @@ export default function ProductsIndex({
 
                     <div className="lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-12">
                         <aside className="mb-10 border-b border-souk-brown/15 pb-10 lg:sticky lg:top-28 lg:mb-0 lg:max-h-[calc(100svh-8rem)] lg:overflow-y-auto lg:border-e lg:border-b-0 lg:pe-10 lg:pb-0">
+                            {/* Pieces on sale — combined with a category
+                                or a search, like the other filters. */}
+                            {(hasOffers || filters.promo) && (
+                                <button
+                                    type="button"
+                                    onClick={togglePromo}
+                                    aria-pressed={filters.promo}
+                                    className={`mb-6 flex w-full cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 text-start text-sm transition-colors ${
+                                        filters.promo
+                                            ? 'border-souk-brown bg-souk-brown font-semibold text-souk-cream'
+                                            : 'border-souk-brown/20 bg-souk-peach/60 text-souk-brown-deep hover:border-souk-brown/50 hover:bg-souk-peach'
+                                    }`}
+                                >
+                                    <span
+                                        className={`grid size-7 shrink-0 place-items-center rounded-t-full rounded-b-md ${
+                                            filters.promo
+                                                ? 'bg-souk-cream/15'
+                                                : 'bg-souk-brown/10 text-souk-brown'
+                                        }`}
+                                    >
+                                        <Percent
+                                            className="h-3.5 w-3.5"
+                                            strokeWidth={2}
+                                        />
+                                    </span>
+                                    {t('common.promo.filter')}
+                                </button>
+                            )}
+
                             <h3 className="mb-4 text-[10px] font-semibold tracking-[0.16em] text-souk-brown-deep/50 uppercase">
                                 {t('buyer.products.categories')}
                             </h3>
@@ -386,6 +428,14 @@ export default function ProductsIndex({
                                 to buy at yet: how to get there. */}
                             <ProPriceNotice className="mb-7" />
 
+                            {/* The running campaign, with the switch to
+                                its discounted pieces. */}
+                            <PromoStrip
+                                active={filters.promo}
+                                onToggle={togglePromo}
+                                className="mb-7"
+                            />
+
                             <div className="mb-7 flex items-center justify-between gap-4 text-xs text-souk-brown-deep/70">
                                 <span>
                                     {pagination.total}{' '}
@@ -407,7 +457,9 @@ export default function ProductsIndex({
                                             ? t(
                                                   'buyer.products.empty_with_search',
                                               )
-                                            : t('buyer.products.empty')}
+                                            : filters.promo
+                                              ? t('common.promo.empty')
+                                              : t('buyer.products.empty')}
                                     </p>
                                     {hasActiveFilters && (
                                         <button
@@ -415,6 +467,7 @@ export default function ProductsIndex({
                                                 applyFilters({
                                                     search: '',
                                                     category_id: '',
+                                                    promo: false,
                                                 })
                                             }
                                             className="border border-souk-brown px-6 py-2.5 text-sm text-souk-brown-deep transition-colors hover:bg-souk-brown hover:text-souk-cream"

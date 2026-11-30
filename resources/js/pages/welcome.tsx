@@ -9,6 +9,7 @@ import HeroSection from '@/components/home_page/HeroSection';
 import LatestPosts from '@/components/home_page/LatestPosts';
 import NewArrivals from '@/components/home_page/NewArrivals';
 import OneWorkshop from '@/components/home_page/OneWorkshop';
+import PromoBanner from '@/components/promo/PromoBanner';
 import SiteFooter from '@/components/SiteFooter';
 import SiteHeader from '@/components/SiteHeader';
 import { useTranslation } from '@/hooks/use-translation';
@@ -40,6 +41,9 @@ export default function Welcome({
 
                 {/* ─────────────── Explore by categories ─────────────── */}
                 <ExploreByCategories />
+
+                {/* ─────────── Campaign (only while one is running) ─────────── */}
+                <PromoBanner />
 
                 {/* ───────────────── Explore our products ───────────────── */}
                 <ExploreProducts featuredProducts={featuredProducts} />

@@ -1,0 +1,312 @@
+import { Link } from '@inertiajs/react';
+import { ArrowRight, Truck } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import type { CSSProperties, ElementType, ReactNode } from 'react';
+import { ZellijStarIcon } from '@/components/home/CraftIcons';
+import { usePromotion } from '@/hooks/use-promotion';
+import { useTranslation } from '@/hooks/use-translation';
+
+/** The crafts the campaign covers, in the order the artwork lists them. */
+const TAGS = ['furniture', 'decoration', 'crafts', 'hospitality'] as const;
+
+const prefersReducedMotion = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * A number that counts up from zero the first time it scrolls into view.
+ *
+ * Renders the final figure, and the animation writes straight onto the node
+ * from rAF — a per-frame setState would re-render the whole message for every
+ * digit. So the number is right for anyone with motion turned off, without
+ * IntersectionObserver, or before the effect has run at all.
+ */
+export function CountUp({
+    to,
+    delay = 300,
+    duration = 1100,
+}: {
+    to: number;
+    delay?: number;
+    duration?: number;
+}) {
+    const ref = useRef<HTMLSpanElement | null>(null);
+
+    useEffect(() => {
+        const node = ref.current;
+
+        if (
+            !node ||
+            prefersReducedMotion() ||
+            typeof IntersectionObserver === 'undefined'
+        ) {
+            return;
+        }
+
+        let frame = 0;
+        let timer = 0;
+
+        node.textContent = '0';
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (!entries[0]?.isIntersecting) {
+                    return;
+                }
+
+                observer.disconnect();
+
+                timer = window.setTimeout(() => {
+                    let start = 0;
+
+                    const step = (now: number) => {
+                        start ||= now;
+                        const progress = Math.min(1, (now - start) / duration);
+                        // Ease-out cubic: quick off the mark, settling onto
+                        // the figure rather than slamming into it.
+                        const eased = 1 - (1 - progress) ** 3;
+                        node.textContent = String(Math.round(eased * to));
+
+                        if (progress < 1) {
+                            frame = requestAnimationFrame(step);
+                        }
+                    };
+
+                    frame = requestAnimationFrame(step);
+                }, delay);
+            },
+            { threshold: 0.4 },
+        );
+
+        observer.observe(node);
+
+        return () => {
+            observer.disconnect();
+            window.clearTimeout(timer);
+            cancelAnimationFrame(frame);
+            node.textContent = String(to);
+        };
+    }, [to, delay, duration]);
+
+    return (
+        <span ref={ref} className="tabular-nums">
+            {to}
+        </span>
+    );
+}
+
+/**
+ * "-30 %", spaced per language by the translation ("-30 %" in French,
+ * "-30%" in English) and counting up. A plain hyphen, not a minus sign:
+ * Didot draws U+2212 and the en dash nearly as wide as a digit, so "−30"
+ * read as "—30".
+ *
+ * Isolated left-to-right: in an Arabic paragraph the bidi algorithm would
+ * otherwise carry the minus sign over to the far side of the number.
+ */
+export function PromoPercent({
+    percent,
+    delay,
+}: {
+    percent: number;
+    delay?: number;
+}) {
+    const { t } = useTranslation();
+    const [before, after = ''] = t('common.promo.percent').split(':value');
+
+    return (
+        <bdi dir="ltr" className="whitespace-nowrap">
+            {before}
+            <CountUp to={percent} delay={delay} />
+            {after}
+        </bdi>
+    );
+}
+
+/** "Mobilier • Décoration • Artisanat • Aménagement hôtelier", then delivery. */
+export function PromoTags({
+    className = '',
+    tone = 'dark',
+}: {
+    className?: string;
+    tone?: 'dark' | 'light';
+}) {
+    const { t } = useTranslation();
+
+    return (
+        <div
+            className={`${className} ${tone === 'light' ? 'text-souk-cream/80' : 'text-souk-brown-deep/65'}`}
+        >
+            <ul className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[10.5px] font-semibold tracking-[0.16em] uppercase rtl:text-xs rtl:tracking-normal">
+                {TAGS.map((tag, index) => (
+                    <li key={tag} className="flex items-center gap-2.5">
+                        {index > 0 && (
+                            <span
+                                aria-hidden
+                                className="h-1 w-1 rotate-45 bg-souk-brown/45"
+                            />
+                        )}
+                        {t(`common.promo.tag.${tag}`)}
+                    </li>
+                ))}
+            </ul>
+            <p className="mt-2 flex items-center justify-center gap-1.5 text-xs">
+                <Truck className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
+                {t('common.promo.delivery')}
+            </p>
+        </div>
+    );
+}
+
+/** One line of the message, rising into focus after `delay` ms. */
+export function Rise({
+    delay,
+    children,
+    className = '',
+    as: Tag = 'div',
+}: {
+    delay: number;
+    children: ReactNode;
+    className?: string;
+    as?: ElementType;
+}) {
+    return (
+        <Tag
+            className={`motion-safe:animate-promo-rise ${className}`}
+            style={{ animationDelay: `${delay}ms` } as CSSProperties}
+        >
+            {children}
+        </Tag>
+    );
+}
+
+/**
+ * The campaign's message, shared by the popup and the homepage banner so the
+ * two can never say different things.
+ *
+ * Laid out like the artwork it comes from — "Spécial fin d'année", then
+ * "Jusqu'à −30 %" with the figure doing the shouting, "sur toute la
+ * sélection", the call to action — but in the site's own type and colours:
+ * Didot, the souk browns, the arch and zellij-star ornaments.
+ *
+ * `heading` lets the popup render its headline as the dialog's title.
+ * `animate` is off for the banner until it scrolls into view (it wraps
+ * itself in Reveal instead); the popup plays it as it opens.
+ */
+export default function PromoMessage({
+    heading: Heading = 'h2',
+    onNavigate,
+    secondary,
+    size = 'popup',
+}: {
+    heading?: ElementType;
+    /** Runs as the call to action is followed (the popup records it). */
+    onNavigate?: () => void;
+    /** Rendered under the call to action — the popup's "Maybe later". */
+    secondary?: ReactNode;
+    size?: 'popup' | 'banner';
+}) {
+    const { t } = useTranslation();
+    const { promotion, href, endsOn } = usePromotion();
+
+    if (!promotion) {
+        return null;
+    }
+
+    const banner = size === 'banner';
+
+    return (
+        <div className="relative flex flex-col items-center text-center">
+            <Rise delay={120}>
+                <p
+                    className={`font-display text-souk-brown italic ${banner ? 'text-2xl sm:text-3xl lg:text-[2.1rem]' : 'text-[1.6rem] sm:text-[2rem]'}`}
+                >
+                    {t('common.promo.eyebrow')}
+                </p>
+            </Rise>
+
+            {/* Rule · star · rule — the zellij ornament the site uses
+                between a heading and what it introduces. */}
+            <Rise delay={220} className="mt-3 flex items-center gap-3">
+                <span className="h-px w-10 bg-souk-brown/30 sm:w-14" />
+                <ZellijStarIcon className="h-3.5 w-3.5 text-souk-brown/70" />
+                <span className="h-px w-10 bg-souk-brown/30 sm:w-14" />
+            </Rise>
+
+            <Heading
+                className={`font-display text-souk-title ${banner ? 'mt-3' : 'mt-2'}`}
+            >
+                <Rise
+                    delay={320}
+                    as="span"
+                    className="flex flex-wrap items-baseline justify-center gap-x-3 sm:gap-x-4"
+                >
+                    <span
+                        className={
+                            banner
+                                ? 'text-2xl sm:text-3xl'
+                                : 'text-xl sm:text-[1.65rem]'
+                        }
+                    >
+                        {t('common.promo.up_to')}
+                    </span>
+                    <span
+                        className={`bg-linear-to-b from-souk-brown to-souk-brown-deep bg-clip-text leading-none font-bold tracking-tight text-transparent ${banner ? 'text-[4.5rem] sm:text-[6rem] lg:text-[7rem]' : 'text-[4.25rem] sm:text-[5.75rem]'}`}
+                    >
+                        <PromoPercent
+                            percent={promotion.percent}
+                            delay={banner ? 250 : 550}
+                        />
+                    </span>
+                </Rise>
+                <Rise
+                    delay={440}
+                    as="span"
+                    className={`mt-1 block ${banner ? 'text-2xl sm:text-[2rem]' : 'text-[1.4rem] sm:text-[1.75rem]'}`}
+                >
+                    {t('common.promo.on_selection')}
+                </Rise>
+            </Heading>
+
+            <Rise delay={560} className={banner ? 'mt-8' : 'mt-7'}>
+                <Link
+                    href={href}
+                    onClick={onNavigate}
+                    className="group relative inline-flex items-center justify-center gap-2.5 overflow-hidden rounded-md bg-souk-brown px-7 py-3.5 text-sm font-semibold tracking-[0.04em] text-souk-cream shadow-lg shadow-souk-brown/25 transition-[background-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:bg-souk-brown-deep hover:shadow-xl hover:shadow-souk-brown/30 focus-visible:ring-2 focus-visible:ring-souk-brown focus-visible:ring-offset-2 focus-visible:outline-none sm:px-9 sm:text-base"
+                >
+                    {/* A light passing over the button every few seconds. */}
+                    <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-y-0 start-0 w-1/4 bg-linear-to-r from-transparent via-white/30 to-transparent motion-safe:animate-promo-sheen"
+                    />
+                    {t('common.promo.cta')}
+                    <ArrowRight
+                        className="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1"
+                        strokeWidth={1.75}
+                    />
+                </Link>
+            </Rise>
+
+            {secondary && (
+                <Rise delay={640} className="mt-2">
+                    {secondary}
+                </Rise>
+            )}
+
+            {endsOn && (
+                <Rise delay={700} className={secondary ? 'mt-2' : 'mt-4'}>
+                    <p className="text-[13px] text-souk-brown-deep/70">
+                        {t('common.promo.until').replace(':date', endsOn)}
+                    </p>
+                </Rise>
+            )}
+
+            <Rise
+                delay={800}
+                className={`w-full border-t border-souk-brown/15 ${banner ? 'mt-8 pt-5' : 'mt-6 pt-4'}`}
+            >
+                <PromoTags />
+            </Rise>
+        </div>
+    );
+}

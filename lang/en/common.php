@@ -259,4 +259,24 @@ return [
 
     // ── Note beside product prices ──────────────────────────────────────
     'tax_included' => '(taxes included)',
+
+    // ── Promotion campaign (popup, homepage banner, catalogue) ──────────
+    'promo.eyebrow' => 'Year-end special',
+    'promo.up_to' => 'Up to',
+    'promo.percent' => '-:value%',
+    'promo.on_selection' => 'off the entire selection',
+    'promo.cta' => 'Discover the selection',
+    'promo.later' => 'Maybe later',
+    'promo.close' => 'Close',
+    'promo.until' => 'Offer ends :date',
+    'promo.tag.furniture' => 'Furniture',
+    'promo.tag.decoration' => 'Decoration',
+    'promo.tag.crafts' => 'Crafts',
+    'promo.tag.hospitality' => 'Hotel fit-out',
+    'promo.delivery' => 'Delivery in Morocco and worldwide',
+    'promo.image_alt' => 'Moroccan living room: curved sofa, chiselled brass lanterns and a gilded coffee table',
+    'promo.filter' => 'On sale',
+    'promo.strip_show' => 'See the offers',
+    'promo.strip_all' => 'See the whole collection',
+    'promo.empty' => 'No pieces are on sale right now.',
 ];
