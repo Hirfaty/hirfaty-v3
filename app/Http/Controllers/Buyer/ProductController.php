@@ -15,7 +15,6 @@ use App\Services\PriceModeService;
 use App\Services\ProductDetailService;
 use App\Services\ProductScoringService;
 use App\Services\ProductSearchService;
-use App\Services\PromotionService;
 use App\Services\ReviewService;
 use App\Services\SeoService;
 use App\Services\WishlistService;
@@ -34,7 +33,6 @@ class ProductController extends Controller
         private ProductDetailService $details,
         private CategoryService $categories,
         private PriceModeService $priceMode,
-        private PromotionService $promotions,
     ) {}
 
     public function index(Request $request)
@@ -60,14 +58,6 @@ class ProductController extends Controller
             // Shared with the header's live suggestions, so the panel and the
             // listing it hands off to can never disagree on what matches.
             $this->search->applyTerm($query, $search);
-        }
-
-        // "Promotions": only the pieces whose sale price undercuts their list
-        // price — where the campaign banner's "Discover the selection" lands.
-        $onSale = $request->boolean('promo');
-
-        if ($onSale) {
-            $this->promotions->applyOnSale($query, $audience);
         }
 
         $activeCategory = null;
@@ -121,10 +111,7 @@ class ProductController extends Controller
             'filters' => [
                 'search' => $request->input('search', ''),
                 'category_id' => $request->input('category_id', ''),
-                'promo' => $onSale,
             ],
-            // Whether the rail offers the "Promotions" filter at all.
-            'hasOffers' => $this->promotions->hasOffers($audience),
             // Drives which price list the grid renders.
             'audience' => $audience,
             /*

@@ -8,8 +8,6 @@ export type Promotion = {
     percent: number;
     /** ISO 8601, or null for an open-ended campaign. */
     ends_at: string | null;
-    /** Whether this visitor's price list has any discounted piece to show. */
-    has_offers: boolean;
 };
 
 const LOCALE_TAGS: Record<string, string> = {
@@ -36,11 +34,8 @@ export function usePromotion() {
         return { promotion: null, href: '', endsOn: null } as const;
     }
 
-    // The discounted pieces when there are some; otherwise the whole
-    // catalogue, rather than landing the visitor on an empty grid.
-    const href = promotion.has_offers
-        ? route('products.index', { promo: 1 })
-        : route('products.index');
+    // The whole catalogue — the offer is "sur toute la sélection".
+    const href = route('products.index');
 
     const endsOn = promotion.ends_at
         ? new Intl.DateTimeFormat(LOCALE_TAGS[locale ?? 'fr'] ?? 'fr-MA', {

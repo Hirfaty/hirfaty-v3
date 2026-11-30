@@ -181,17 +181,46 @@ export function Rise({
 }
 
 /**
- * The campaign's message, shared by the popup and the homepage banner so the
- * two can never say different things.
+ * Type sizes and spacing per placement. The hero slide shares the hero's
+ * fixed height (as little as 18rem on a short laptop), so it drops the craft
+ * list and tightens everything else.
+ */
+const SIZES = {
+    popup: {
+        eyebrow: 'text-[1.6rem] sm:text-[2rem]',
+        ornament: 'mt-3',
+        heading: 'mt-2',
+        upTo: 'text-xl sm:text-[1.65rem]',
+        figure: 'text-[4.25rem] sm:text-[5.75rem]',
+        figureDelay: 550,
+        sub: 'text-[1.4rem] sm:text-[1.75rem]',
+        cta: 'mt-7',
+        tags: true,
+    },
+    hero: {
+        eyebrow: 'text-xl sm:text-2xl lg:text-[1.9rem]',
+        ornament: 'mt-2 lg:mt-3 [@media(max-height:680px)]:hidden',
+        heading: 'mt-1 lg:mt-2',
+        upTo: 'text-lg sm:text-xl lg:text-2xl',
+        figure: 'text-[3.5rem] sm:text-[4.25rem] lg:text-[clamp(4.25rem,11svh,5.75rem)]',
+        figureDelay: 450,
+        sub: 'text-lg sm:text-xl lg:text-[1.65rem]',
+        cta: 'mt-4 lg:mt-[clamp(1rem,3svh,1.5rem)]',
+        tags: false,
+    },
+} as const;
+
+/**
+ * The campaign's message, shared by the popup and the hero slide so the two
+ * can never say different things.
  *
  * Laid out like the artwork it comes from — "Spécial fin d'année", then
- * "Jusqu'à −30 %" with the figure doing the shouting, "sur toute la
+ * "Jusqu'à -30 %" with the figure doing the shouting, "sur toute la
  * sélection", the call to action — but in the site's own type and colours:
- * Didot, the souk browns, the arch and zellij-star ornaments.
+ * Didot, the souk browns, the arch and zellij-star ornaments. Each line rises
+ * in on mount, so remounting it replays the entrance.
  *
  * `heading` lets the popup render its headline as the dialog's title.
- * `animate` is off for the banner until it scrolls into view (it wraps
- * itself in Reveal instead); the popup plays it as it opens.
  */
 export default function PromoMessage({
     heading: Heading = 'h2',
@@ -204,7 +233,7 @@ export default function PromoMessage({
     onNavigate?: () => void;
     /** Rendered under the call to action — the popup's "Maybe later". */
     secondary?: ReactNode;
-    size?: 'popup' | 'banner';
+    size?: keyof typeof SIZES;
 }) {
     const { t } = useTranslation();
     const { promotion, href, endsOn } = usePromotion();
@@ -213,13 +242,13 @@ export default function PromoMessage({
         return null;
     }
 
-    const banner = size === 'banner';
+    const sizes = SIZES[size];
 
     return (
         <div className="relative flex flex-col items-center text-center">
             <Rise delay={120}>
                 <p
-                    className={`font-display text-souk-brown italic ${banner ? 'text-2xl sm:text-3xl lg:text-[2.1rem]' : 'text-[1.6rem] sm:text-[2rem]'}`}
+                    className={`font-display text-souk-brown italic ${sizes.eyebrow}`}
                 >
                     {t('common.promo.eyebrow')}
                 </p>
@@ -227,48 +256,45 @@ export default function PromoMessage({
 
             {/* Rule · star · rule — the zellij ornament the site uses
                 between a heading and what it introduces. */}
-            <Rise delay={220} className="mt-3 flex items-center gap-3">
+            <Rise
+                delay={220}
+                className={`flex items-center gap-3 ${sizes.ornament}`}
+            >
                 <span className="h-px w-10 bg-souk-brown/30 sm:w-14" />
                 <ZellijStarIcon className="h-3.5 w-3.5 text-souk-brown/70" />
                 <span className="h-px w-10 bg-souk-brown/30 sm:w-14" />
             </Rise>
 
             <Heading
-                className={`font-display text-souk-title ${banner ? 'mt-3' : 'mt-2'}`}
+                className={`font-display text-souk-title ${sizes.heading}`}
             >
                 <Rise
                     delay={320}
                     as="span"
                     className="flex flex-wrap items-baseline justify-center gap-x-3 sm:gap-x-4"
                 >
-                    <span
-                        className={
-                            banner
-                                ? 'text-2xl sm:text-3xl'
-                                : 'text-xl sm:text-[1.65rem]'
-                        }
-                    >
+                    <span className={sizes.upTo}>
                         {t('common.promo.up_to')}
                     </span>
                     <span
-                        className={`bg-linear-to-b from-souk-brown to-souk-brown-deep bg-clip-text leading-none font-bold tracking-tight text-transparent ${banner ? 'text-[4.5rem] sm:text-[6rem] lg:text-[7rem]' : 'text-[4.25rem] sm:text-[5.75rem]'}`}
+                        className={`bg-linear-to-b from-souk-brown to-souk-brown-deep bg-clip-text leading-none font-bold tracking-tight text-transparent ${sizes.figure}`}
                     >
                         <PromoPercent
                             percent={promotion.percent}
-                            delay={banner ? 250 : 550}
+                            delay={sizes.figureDelay}
                         />
                     </span>
                 </Rise>
                 <Rise
                     delay={440}
                     as="span"
-                    className={`mt-1 block ${banner ? 'text-2xl sm:text-[2rem]' : 'text-[1.4rem] sm:text-[1.75rem]'}`}
+                    className={`mt-1 block ${sizes.sub}`}
                 >
                     {t('common.promo.on_selection')}
                 </Rise>
             </Heading>
 
-            <Rise delay={560} className={banner ? 'mt-8' : 'mt-7'}>
+            <Rise delay={560} className={sizes.cta}>
                 <Link
                     href={href}
                     onClick={onNavigate}
@@ -294,19 +320,21 @@ export default function PromoMessage({
             )}
 
             {endsOn && (
-                <Rise delay={700} className={secondary ? 'mt-2' : 'mt-4'}>
+                <Rise delay={700} className={secondary ? 'mt-2' : 'mt-3'}>
                     <p className="text-[13px] text-souk-brown-deep/70">
                         {t('common.promo.until').replace(':date', endsOn)}
                     </p>
                 </Rise>
             )}
 
-            <Rise
-                delay={800}
-                className={`w-full border-t border-souk-brown/15 ${banner ? 'mt-8 pt-5' : 'mt-6 pt-4'}`}
-            >
-                <PromoTags />
-            </Rise>
+            {sizes.tags && (
+                <Rise
+                    delay={800}
+                    className="mt-6 w-full border-t border-souk-brown/15 pt-4"
+                >
+                    <PromoTags />
+                </Rise>
+            )}
         </div>
     );
 }

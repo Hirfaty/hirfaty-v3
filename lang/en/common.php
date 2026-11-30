@@ -275,8 +275,4 @@ return [
     'promo.tag.hospitality' => 'Hotel fit-out',
     'promo.delivery' => 'Delivery in Morocco and worldwide',
     'promo.image_alt' => 'Moroccan living room: curved sofa, chiselled brass lanterns and a gilded coffee table',
-    'promo.filter' => 'On sale',
-    'promo.strip_show' => 'See the offers',
-    'promo.strip_all' => 'See the whole collection',
-    'promo.empty' => 'No pieces are on sale right now.',
 ];

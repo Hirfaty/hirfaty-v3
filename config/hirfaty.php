@@ -88,10 +88,11 @@ return [
     | Storefront promotion
     |--------------------------------------------------------------------------
     |
-    | The campaign announced on the storefront — the popup, the homepage
-    | banner and the strip over the catalogue (PromotionService). It only
-    | *announces*: the discounts themselves are each piece's sale price, set
-    | on the product form, and "Discover the selection" lists exactly those.
+    | The campaign announced on the storefront — the popup, the
+    | slide that takes turns with the homepage hero, and the strip over the
+    | catalogue (PromotionService). It only *announces*: the discounts
+    | themselves are each piece's sale price, set on the product form, and
+    | "Discover the selection" opens the whole catalogue.
     |
     | Live between `starts_at` and `ends_at` (Moroccan time; either may be
     | empty for open-ended), so it switches itself off after the campaign

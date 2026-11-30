@@ -92,7 +92,7 @@ class HandleInertiaRequests extends Middleware
              * The storefront campaign (popup, homepage banner, catalogue
              * strip), or null outside its dates — see PromotionService.
              */
-            'promotion' => fn () => app(PromotionService::class)->payload($request),
+            'promotion' => fn () => app(PromotionService::class)->payload(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'cart' => fn () => $this->getSharedCart($request),
             'navCategories' => fn () => $this->getNavCategories(),

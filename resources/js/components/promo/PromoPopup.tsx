@@ -10,21 +10,19 @@ import { useTranslation } from '@/hooks/use-translation';
 import room from '@/images/promo/year-end-room.jpg';
 import type { User } from '@/types';
 
-/** Where "closed it" is remembered, as `{ id, at }`. */
-const STORAGE_KEY = 'hirfaty_promo_dismissed';
-
 /**
- * How long a closed popup stays closed. Long enough not to nag on every
- * visit; short enough that a month-long campaign is seen again. A new
- * campaign id is shown straight away whatever this says.
+ * Where "already shown" is remembered: the campaign id. localStorage, so a
+ * visitor who has seen the offer is never shown it again for this campaign —
+ * not on the next page, not on the next visit. A new campaign id shows it
+ * once more.
  */
-const REMIND_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
+const STORAGE_KEY = 'hirfaty_promo_seen';
 
 /** Let the visitor take the page in before interrupting them. */
 const OPEN_DELAY_MS = 2500;
 
 /** How often to look again while another dialog is in the way. */
-const RETRY_MS = 2000;
+const RETRY_MS = 1500;
 
 /**
  * Pages where an advert would get in the way of what the visitor came to do:
@@ -39,47 +37,38 @@ const QUIET_PAGES = [
     'error',
 ];
 
-const recentlyDismissed = (id: string) => {
+const seenAlready = (id: string) => {
     try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
-
-        return (
-            saved?.id === id &&
-            typeof saved.at === 'number' &&
-            Date.now() - saved.at < REMIND_AFTER_MS
-        );
+        return localStorage.getItem(STORAGE_KEY) === id;
     } catch {
         return false;
     }
 };
 
-const rememberDismissed = (id: string) => {
+const rememberSeen = (id: string) => {
     try {
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify({ id, at: Date.now() }),
-        );
+        localStorage.setItem(STORAGE_KEY, id);
     } catch {
-        // Private mode or storage blocked: it simply asks again next time.
+        // Private mode or storage blocked: it simply shows again next page.
     }
 };
 
 /**
- * The campaign popup — "Spécial fin d'année, jusqu'à −30 %".
+ * The campaign popup — "Spécial fin d'année, jusqu'à -30 %".
  *
  * Mounted by SiteHeader, like the price-mode chooser and the review prompt,
- * because the header is the one thing every storefront page shares. It is
- * careful to be the last of the three:
+ * because the header is the one thing every storefront page shares. It comes
+ * after them, never on top of them:
  *
- * - On a first visit the chooser asks "particulier ou pro ?" first; the promo
- *   waits for the next page instead of popping up behind the answer.
+ * - On a first visit the chooser asks "particulier ou pro ?" first; the
+ *   offer follows a moment after it is answered.
  * - Whenever any other dialog is open (the review prompt, the cart drawer,
  *   the search panel, a menu) it waits for that to close.
  *
  * Shoppers only — guests and buyers. Sellers and the desk browse the
- * storefront to check it, not to be sold to. Closed by any means (the X,
- * "Plus tard", Escape, the backdrop, or following the link), it stays closed
- * for REMIND_AFTER_MS for this campaign.
+ * storefront to check it, not to be sold to. Shown once per campaign: once
+ * it has opened, closing it by any means (the X, "Plus tard", Escape, the
+ * backdrop, or following the link) closes it for good.
  */
 export default function PromoPopup() {
     const { t } = useTranslation();
@@ -87,14 +76,6 @@ export default function PromoPopup() {
     const { promotion } = usePromotion();
     const { needs_choice } = usePriceMode();
     const user = (page.props.auth as { user?: User | null } | undefined)?.user;
-
-    /*
-     * Captured once per page mount: if the chooser was due when this page
-     * opened, this page belongs to it. Read from state rather than the live
-     * prop, which turns false the moment it is answered — and would then
-     * open this one straight behind it.
-     */
-    const [chooserFirst] = useState(needs_choice);
     const [open, setOpen] = useState(false);
 
     const shopper =
@@ -102,21 +83,17 @@ export default function PromoPopup() {
     const quiet = QUIET_PAGES.some((prefix) =>
         page.component.startsWith(prefix),
     );
-    // Already looking at the offers: the popup would cover what it points to.
-    const onOffers =
-        page.component === 'buyer/products/index' &&
-        /[?&]promo=1/.test(page.url);
     const promotionId = promotion?.id;
 
     useEffect(() => {
+        // `needs_choice` turns false once the chooser is answered, which
+        // re-runs this and schedules the offer behind it.
         if (
             !promotionId ||
             !shopper ||
             quiet ||
-            onOffers ||
-            chooserFirst ||
             needs_choice ||
-            recentlyDismissed(promotionId)
+            seenAlready(promotionId)
         ) {
             return;
         }
@@ -124,8 +101,9 @@ export default function PromoPopup() {
         let timer = 0;
 
         const tryOpen = () => {
-            // Radix mounts a dialog's content only while it is open, so any
-            // match here is something the visitor is looking at right now.
+            // Radix mounts a dialog's content only while it is open (or
+            // still animating closed), so any match here is something the
+            // visitor is looking at right now.
             if (
                 document.querySelector('[role="dialog"], [role="alertdialog"]')
             ) {
@@ -134,20 +112,21 @@ export default function PromoPopup() {
                 return;
             }
 
+            rememberSeen(promotionId);
             setOpen(true);
         };
 
         timer = window.setTimeout(tryOpen, OPEN_DELAY_MS);
 
         return () => window.clearTimeout(timer);
-    }, [promotionId, shopper, quiet, onOffers, chooserFirst, needs_choice]);
+    }, [promotionId, shopper, quiet, needs_choice]);
 
     if (!promotion) {
         return null;
     }
 
     const close = () => {
-        rememberDismissed(promotion.id);
+        rememberSeen(promotion.id);
         setOpen(false);
     };
 
@@ -179,11 +158,11 @@ export default function PromoPopup() {
                         into the card's plaster gradient — the same one the
                         copy sits on, at every height — as the artwork does. ── */}
                     <div className="relative h-44 overflow-hidden [mask-image:linear-gradient(to_top,transparent,black_35%)] min-[400px]:h-52 sm:order-2 sm:h-auto sm:min-h-[34rem] sm:[mask-image:linear-gradient(to_left,black_78%,transparent)] rtl:sm:[mask-image:linear-gradient(to_right,black_78%,transparent)]">
-                        <div className="absolute inset-0 motion-safe:animate-arch-unveil">
+                        <div className="absolute inset-0">
                             <img
                                 src={room}
                                 alt={t('common.promo.image_alt')}
-                                className="h-full w-full object-cover object-[center_62%] motion-safe:animate-ken-burns sm:object-center"
+                                className="h-full w-full object-cover object-[center_62%] sm:object-center"
                             />
                         </div>
                     </div>

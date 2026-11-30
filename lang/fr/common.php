@@ -277,8 +277,4 @@ return [
     'promo.tag.hospitality' => 'Aménagement hôtelier',
     'promo.delivery' => 'Livraison au Maroc et à l’international',
     'promo.image_alt' => 'Salon marocain : canapé arrondi, lanternes en laiton ciselé et table basse dorée',
-    'promo.filter' => 'Promotions',
-    'promo.strip_show' => 'Voir les promotions',
-    'promo.strip_all' => 'Voir toute la collection',
-    'promo.empty' => 'Aucune pièce en promotion pour le moment.',
 ];
