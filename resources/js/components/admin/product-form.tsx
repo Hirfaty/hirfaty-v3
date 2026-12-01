@@ -193,6 +193,124 @@ function variantsFromProduct(product?: Product | null): VariantDraft[] {
     }));
 }
 
+/** The promo percentages offered as one-click chips. */
+const PROMO_PERCENTS = [10, 20, 30, 50];
+
+/** `base` less `percent`, to the cent; '' when either figure is unusable. */
+function priceAfterPercent(base: string, percent: string): string {
+    const b = Number(base);
+    const p = Number(percent);
+
+    if (base === '' || percent === '' || !(b > 0) || !(p > 0) || p >= 100) {
+        return '';
+    }
+
+    return (Math.round(b * (1 - p / 100) * 100) / 100).toFixed(2);
+}
+
+/** The percentage a sale price takes off a base price, to one decimal. */
+function percentOff(base: string, sale: string): string {
+    const b = Number(base);
+    const s = Number(sale);
+
+    if (base === '' || sale === '' || !(b > 0) || !(s >= 0) || s >= b) {
+        return '';
+    }
+
+    return String(Math.round((1 - s / b) * 1000) / 10);
+}
+
+/**
+ * A promo price the admin can type as a price or as a percentage off — the
+ * other follows, so nobody calculates outside. Only the price is sent: the
+ * percentage is never stored, it is worked out from the two prices.
+ *
+ * While the admin works in percent, a change to the base price recomputes the
+ * promo price (see ProductForm's `setBase`); once they type a price, the price
+ * stays as typed.
+ */
+function PromoField({
+    label,
+    base,
+    sale,
+    percent,
+    onPrice,
+    onPercent,
+    error,
+    hint,
+}: {
+    label: string;
+    base: string;
+    sale: string;
+    /** The percentage as typed, while the admin is working in percent; null otherwise. */
+    percent: string | null;
+    onPrice: (value: string) => void;
+    onPercent: (value: string) => void;
+    error?: string;
+    hint?: string;
+}) {
+    const shown = percent ?? percentOff(base, sale);
+    const canUsePercent = Number(base) > 0;
+
+    return (
+        <Field label={label} error={error} hint={hint}>
+            <div className="flex gap-2">
+                <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={sale}
+                    aria-label={`${label} (prix)`}
+                    placeholder="Prix"
+                    onChange={(e) => onPrice(e.target.value)}
+                    className={INPUT}
+                />
+                <div className="relative w-28 shrink-0">
+                    <input
+                        type="number"
+                        min="0"
+                        max="99.9"
+                        step="0.1"
+                        value={shown}
+                        disabled={!canUsePercent}
+                        aria-label={`${label} (pourcentage de remise)`}
+                        placeholder="0"
+                        onChange={(e) => onPercent(e.target.value)}
+                        className={`${INPUT} pe-8 disabled:opacity-50`}
+                    />
+                    <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-sm text-ink-soft">
+                        %
+                    </span>
+                </div>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {PROMO_PERCENTS.map((value) => (
+                    <button
+                        key={value}
+                        type="button"
+                        disabled={!canUsePercent}
+                        onClick={() => onPercent(String(value))}
+                        className={cn(
+                            'rounded-full border px-2.5 py-0.5 text-xs transition disabled:opacity-40',
+                            shown === String(value)
+                                ? 'border-ink bg-ink text-white'
+                                : 'border-border text-ink-soft hover:border-ink hover:text-ink',
+                        )}
+                    >
+                        −{value}%
+                    </button>
+                ))}
+                {!canUsePercent && (
+                    <span className="text-xs text-ink-soft">
+                        Renseignez d’abord le prix de base pour choisir un
+                        pourcentage.
+                    </span>
+                )}
+            </div>
+        </Field>
+    );
+}
+
 export default function ProductForm({
     mode,
     categories,
@@ -266,6 +384,47 @@ export default function ProductForm({
         key: K,
         value: (typeof data)[K],
     ) => setData((d) => ({ ...d, [key]: value }));
+
+    /*
+     * The percentage as typed, per price list, while the admin works in
+     * percent; null once they type a price (then the percentage shown is
+     * derived from the two prices).
+     */
+    const [promoPercent, setPromoPercent] = useState<{
+        retail: string | null;
+        pro: string | null;
+    }>({ retail: null, pro: null });
+
+    const PROMO_FIELDS = {
+        retail: { base: 'base_price', sale: 'sale_price' },
+        pro: { base: 'professional_price', sale: 'professional_sale_price' },
+    } as const;
+
+    /** A base price changed: keep the promo price in step with a typed percentage. */
+    const setBase = (list: 'retail' | 'pro', value: string) => {
+        const fields = PROMO_FIELDS[list];
+        const percent = promoPercent[list];
+
+        setData((d) => ({
+            ...d,
+            [fields.base]: value,
+            ...(percent !== null
+                ? { [fields.sale]: priceAfterPercent(value, percent) }
+                : {}),
+        }));
+    };
+
+    const setPromoPrice = (list: 'retail' | 'pro', value: string) => {
+        setPromoPercent((p) => ({ ...p, [list]: null }));
+        set(PROMO_FIELDS[list].sale, value);
+    };
+
+    const setPromoPercentage = (list: 'retail' | 'pro', value: string) => {
+        const fields = PROMO_FIELDS[list];
+
+        setPromoPercent((p) => ({ ...p, [list]: value }));
+        set(fields.sale, priceAfterPercent(data[fields.base], value));
+    };
 
     const hasVariants = variants.length > 0;
 
@@ -580,24 +739,23 @@ export default function ProductForm({
                                     value={data.base_price}
                                     placeholder="À définir"
                                     onChange={(e) =>
-                                        set('base_price', e.target.value)
+                                        setBase('retail', e.target.value)
                                     }
                                     className={INPUT}
                                 />
                             </Field>
 
-                            <Field label="Prix promo" error={errors.sale_price}>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={data.sale_price}
-                                    onChange={(e) =>
-                                        set('sale_price', e.target.value)
-                                    }
-                                    className={INPUT}
-                                />
-                            </Field>
+                            <PromoField
+                                label="Prix promo"
+                                base={data.base_price}
+                                sale={data.sale_price}
+                                percent={promoPercent.retail}
+                                onPrice={(v) => setPromoPrice('retail', v)}
+                                onPercent={(v) =>
+                                    setPromoPercentage('retail', v)
+                                }
+                                error={errors.sale_price}
+                            />
 
                             <Field
                                 label="Prix professionnel"
@@ -610,33 +768,21 @@ export default function ProductForm({
                                     step="0.01"
                                     value={data.professional_price}
                                     onChange={(e) =>
-                                        set(
-                                            'professional_price',
-                                            e.target.value,
-                                        )
+                                        setBase('pro', e.target.value)
                                     }
                                     className={INPUT}
                                 />
                             </Field>
 
-                            <Field
+                            <PromoField
                                 label="Promo professionnelle"
+                                base={data.professional_price}
+                                sale={data.professional_sale_price}
+                                percent={promoPercent.pro}
+                                onPrice={(v) => setPromoPrice('pro', v)}
+                                onPercent={(v) => setPromoPercentage('pro', v)}
                                 error={errors.professional_sale_price}
-                            >
-                                <input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={data.professional_sale_price}
-                                    onChange={(e) =>
-                                        set(
-                                            'professional_sale_price',
-                                            e.target.value,
-                                        )
-                                    }
-                                    className={INPUT}
-                                />
-                            </Field>
+                            />
 
                             <Field
                                 label="Quantité minimum en gros"
