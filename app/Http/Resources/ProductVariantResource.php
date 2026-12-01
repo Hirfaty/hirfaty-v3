@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\ProductVariantOption;
 use App\Services\PriceModeService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -43,8 +44,9 @@ class ProductVariantResource extends JsonResource
                 fn () => $this->priceFor(Product::AUDIENCE_INDIVIDUAL),
             ),
 
-            // "Rouge / M" — for the cart line and the selected-variant summary.
-            'label' => $this->label(),
+            // "Rouge / M" in the visitor's language — for the cart line and
+            // the selected-variant summary.
+            'label' => $this->labelFor(),
 
             /*
              * This variant's own packed weight and dimensions, in the
@@ -58,10 +60,16 @@ class ProductVariantResource extends JsonResource
                 'height' => $this->figure($this->height),
             ],
 
+            /*
+             * `name` and `value` stay the French — the page matches them
+             * against BuyerProductResource's option groups. `label` is the
+             * value in the visitor's language.
+             */
             'options' => $this->whenLoaded('options', fn () => $this->options->map(fn ($option) => [
                 'type' => $option->type,
                 'name' => $option->name,
                 'value' => $option->value,
+                'label' => $this->product?->optionFor($option->value) ?? $option->value,
             ])->values()),
 
             /*
@@ -75,6 +83,20 @@ class ProductVariantResource extends JsonResource
                 ->values()
             ),
         ];
+    }
+
+    /**
+     * An axis ("Couleur") in the visitor's language: the canonical ones from
+     * the interface's own strings, one the desk named through the product's
+     * translations.
+     */
+    public static function axisLabel(?Product $product, ProductVariantOption $option): string
+    {
+        if ($option->type !== 'other' && ProductVariantOption::axisFor($option->type) !== null) {
+            return __("buyer.detail.axis_{$option->type}");
+        }
+
+        return $product?->optionFor($option->name) ?? $option->name;
     }
 
     /** A decimal override as a number, or null when blank or zero. */

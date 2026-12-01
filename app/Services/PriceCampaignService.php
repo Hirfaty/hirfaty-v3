@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\ProductVariant;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -230,9 +229,7 @@ class PriceCampaignService
      */
     private function forgetFeed(): void
     {
-        foreach (['fr', 'ar', 'en'] as $language) {
-            Cache::forget(GoogleMerchantFeedService::CACHE_KEY.$language);
-        }
+        GoogleMerchantFeedService::forget();
     }
 
     private function pair(string|float $from, ?string $to): string

@@ -220,6 +220,12 @@ return [
     'detail.specs_length' => 'Length',
     'detail.specs_width' => 'Width',
     'detail.specs_height' => 'Height',
+    // Variant axes by type (ProductVariantOption::TYPES); an `other` axis is named per product.
+    'detail.axis_color' => 'Colour',
+    'detail.axis_dimension' => 'Size',
+    'detail.axis_material' => 'Material',
+    'detail.axis_finish' => 'Finish',
+    'detail.axis_pattern' => 'Pattern',
 
     // Reassurance row
     'detail.trust_materials_title' => 'Natural materials',

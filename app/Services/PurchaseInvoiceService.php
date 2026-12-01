@@ -79,7 +79,7 @@ class PurchaseInvoiceService
             'reference' => $reference,
             'orders' => $orders,
             'buyer' => $buyer,
-            'lines' => $this->lines($orders),
+            'lines' => $this->lines($orders, $locale),
             'itemsTotal' => (float) $orders->sum(fn (Order $order) => (float) $order->total_amount),
             // Parked on the first order of a split — see CheckoutService.
             'deliveryFee' => (float) $orders->sum(fn (Order $order) => (float) $order->delivery_fee),
@@ -98,12 +98,14 @@ class PurchaseInvoiceService
      * @param  Collection<int, Order>  $orders
      * @return Collection<int, array<string, mixed>>
      */
-    private function lines(Collection $orders): Collection
+    private function lines(Collection $orders, string $locale): Collection
     {
         return $orders->flatMap(fn (Order $order) => $order->items->map(fn ($item) => [
             // The product may have been deleted since; the line still stands.
-            'name' => $item->product?->name ?? '—',
-            'variant' => $item->variant_label,
+            // In the invoice's language — French for an Arabic buyer, since
+            // dompdf cannot shape Arabic.
+            'name' => $item->product?->nameFor($locale) ?? '—',
+            'variant' => $item->product?->variantLabelFor($item->variant_label, $locale) ?? $item->variant_label,
             'store' => $order->store?->store_name,
             'quantity' => $item->quantity,
             'unit_price' => (float) $item->unit_price,

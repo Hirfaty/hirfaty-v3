@@ -22,13 +22,20 @@ export type VariantOption = {
     name: string;
     /** The chosen point on it, e.g. "Rouge". */
     value: string;
+    /** `value` in the visitor's language, e.g. "Red" — what the page shows. */
+    label: string;
 };
 
-/** One selector row, collapsed server-side from all of a product's variants. */
+/**
+ * One selector row, collapsed server-side from all of a product's variants.
+ * `name` and `value` are the French, the keys a choice is matched on;
+ * `label` is what is shown, in the visitor's language.
+ */
 export type VariantOptionGroup = {
     name: string;
+    label: string;
     type: VariantOptionType;
-    values: { value: string }[];
+    values: { value: string; label: string }[];
 };
 
 export type ProductVariantResource = {
@@ -45,7 +52,7 @@ export type ProductVariantResource = {
      * the trade figure in `price` against. Absent in individual mode.
      */
     retail_price?: number | null;
-    /** "Rouge / M". */
+    /** "Rouge / M", in the visitor's language. */
     label: string;
     options: VariantOption[];
     /** Variant photography; empty when the seller uploaded none. */

@@ -66,6 +66,20 @@ class GoogleMerchantFeedService
         private DeliveryFeeService $delivery,
     ) {}
 
+    /** Every language the feed is served in, by SeoController::googleFeed. */
+    public const LANGUAGES = ['fr', 'ar', 'en'];
+
+    /**
+     * Drop the cached feeds, so Google reads a price or a translation that
+     * just changed on its next fetch rather than up to an hour later.
+     */
+    public static function forget(): void
+    {
+        foreach (self::LANGUAGES as $language) {
+            Cache::forget(self::CACHE_KEY.$language);
+        }
+    }
+
     public function xml(string $language): string
     {
         return Cache::remember(self::CACHE_KEY.$language, self::CACHE_SECONDS, fn () => $this->build($language));
@@ -144,7 +158,7 @@ class GoogleMerchantFeedService
         $url = route('products.show', ['locale' => $language, 'slug' => $product->slug]);
 
         $shared = array_filter([
-            'g:description' => $this->description($product),
+            'g:description' => $this->description($product, $language),
             'g:condition' => 'new',
             'g:brand' => Str::limit((string) ($product->store?->store_name ?: SeoService::BRAND), 70, ''),
             'g:identifier_exists' => 'no',
@@ -158,7 +172,7 @@ class GoogleMerchantFeedService
 
             return [array_filter([
                 'g:id' => (string) $product->id,
-                'g:title' => Str::limit($product->name, self::TITLE_LIMIT, ''),
+                'g:title' => Str::limit($product->nameFor($language), self::TITLE_LIMIT, ''),
                 'g:link' => $url,
                 ...$this->imageFields($images),
                 'g:availability' => (int) $product->stock > 0 ? 'in_stock' : 'out_of_stock',
@@ -177,8 +191,11 @@ class GoogleMerchantFeedService
                 return null;
             }
 
-            $label = $variant->label();
-            $title = $label !== '' ? "{$product->name} — {$label}" : $product->name;
+            // The feed's language throughout: Merchant Center flags an item
+            // whose title is in another language than the feed's.
+            $name = $product->nameFor($language);
+            $label = $variant->labelFor($language);
+            $title = $label !== '' ? "{$name} — {$label}" : $name;
 
             // An override is the variant's own full price; the product's sale
             // only applies to variants that inherit its price.
@@ -195,7 +212,7 @@ class GoogleMerchantFeedService
                 'g:availability' => (int) $variant->stock > 0 ? 'in_stock' : 'out_of_stock',
                 ...$this->priceFields($price, $salePrice),
                 ...$shared,
-                ...$this->variantAttributes($variant),
+                ...$this->variantAttributes($product, $variant, $language),
                 'g:shipping_weight' => $this->weight($product, $variant),
                 ...$this->shippingFields($quote, $product, $variant),
             ]);
@@ -268,7 +285,7 @@ class GoogleMerchantFeedService
     }
 
     /** @return array<string, string> */
-    private function variantAttributes(ProductVariant $variant): array
+    private function variantAttributes(Product $product, ProductVariant $variant, string $language): array
     {
         $attributes = [];
 
@@ -276,20 +293,20 @@ class GoogleMerchantFeedService
             $field = self::VARIANT_ATTRIBUTES[$option->type] ?? null;
 
             if ($field !== null && ! isset($attributes[$field]) && $option->value !== '') {
-                $attributes[$field] = Str::limit($option->value, 100, '');
+                $attributes[$field] = Str::limit($product->optionFor($option->value, $language), 100, '');
             }
         }
 
         return $attributes;
     }
 
-    private function description(Product $product): string
+    private function description(Product $product, string $language): string
     {
-        $text = trim(preg_replace('/\s+/u', ' ', (string) HtmlSanitizer::toText($product->description)));
+        $text = trim(preg_replace('/\s+/u', ' ', (string) HtmlSanitizer::toText($product->descriptionFor($language))));
 
         if ($text === '') {
             $text = __('seo.product', [
-                'product' => $product->name,
+                'product' => $product->nameFor($language),
                 'store' => $product->store?->store_name ?? SeoService::BRAND,
             ]);
         }

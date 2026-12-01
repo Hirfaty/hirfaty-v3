@@ -26,11 +26,13 @@ class BuyerProductResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'name' => $this->name,
+            // In the visitor's language, French until it is translated
+            // (Product::nameFor). The raw `translations` map never leaves.
+            'name' => $this->nameFor(),
             'slug' => $this->slug,
             // Sanitised editor HTML, for the product page; cards show the text.
-            'description' => $this->description,
-            'description_text' => HtmlSanitizer::toText($this->description),
+            'description' => $description = $this->descriptionFor(),
+            'description_text' => HtmlSanitizer::toText($description),
 
             // Retail list — what every audience is billed today.
             'base_price' => $this->base_price,
@@ -206,8 +208,13 @@ class BuyerProductResource extends JsonResource
      * Collapse the variants' options into one row per axis, preserving
      * first-seen order, e.g.
      *
-     *   [{ name: "Couleur", type: "color",
-     *      values: [{ value: "Rouge" }, { value: "Bleu" }] }, ...]
+     *   [{ name: "Couleur", label: "Colour", type: "color",
+     *      values: [{ value: "Rouge", label: "Red" }, ...] }, ...]
+     *
+     * `name` and `value` stay the French: they are what the page matches a
+     * choice against a variant's `options` with. `label` is what it shows, in
+     * the visitor's language — the canonical axes from the interface's own
+     * strings, the rest through the product's translations.
      *
      * The frontend renders a selector per group and resolves the chosen
      * combination back to a concrete variant.
@@ -234,6 +241,7 @@ class BuyerProductResource extends JsonResource
             foreach ($variant->options as $option) {
                 $groups[$option->name] ??= [
                     'name' => $option->name,
+                    'label' => ProductVariantResource::axisLabel($this->resource, $option),
                     'type' => $option->type,
                     'values' => [],
                 ];
@@ -242,6 +250,7 @@ class BuyerProductResource extends JsonResource
                 // variants (Rouge/S, Rouge/M) is listed once.
                 $groups[$option->name]['values'][$option->value] ??= [
                     'value' => $option->value,
+                    'label' => $this->optionFor($option->value),
                 ];
             }
         }

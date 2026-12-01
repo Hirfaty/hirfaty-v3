@@ -1,6 +1,13 @@
 import type { RequestPayload } from '@inertiajs/core';
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, FileText, Loader2, Lock, Send } from 'lucide-react';
+import {
+    ArrowLeft,
+    FileText,
+    Languages,
+    Loader2,
+    Lock,
+    Send,
+} from 'lucide-react';
 import { useState } from 'react';
 import ProductMediaInput, {
     buildExistingItems,
@@ -370,6 +377,18 @@ export default function ProductForm({
                         </span>
                     )}
                 </header>
+
+                <p className="mb-8 flex items-start gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-ink-soft">
+                    <Languages className="mt-0.5 h-4 w-4 shrink-0 text-ink" />
+                    <span>
+                        <strong className="font-medium text-ink">
+                            Écrivez tout en français.
+                        </strong>{' '}
+                        Le nom, la description et les déclinaisons sont traduits
+                        automatiquement en anglais et en arabe, en arrière-plan,
+                        après l’enregistrement.
+                    </span>
+                </p>
 
                 {store && (
                     <div className="mb-8 flex items-center gap-4 rounded-xl border border-border bg-card p-4">

@@ -98,4 +98,20 @@ class ProductVariant extends Model
             ->pluck('value')
             ->implode(' / ');
     }
+
+    /**
+     * label() in a language (the visitor's by default), each value through
+     * the product's translations. Same order as label(): sorted on the French
+     * axis, so a line reads alike in every language.
+     */
+    public function labelFor(?string $locale = null): string
+    {
+        $product = $this->product;
+
+        return $this->options
+            ->sortBy('name')
+            ->pluck('value')
+            ->map(fn (string $value) => $product ? $product->optionFor($value, $locale) : $value)
+            ->implode(' / ');
+    }
 }

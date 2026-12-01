@@ -103,3 +103,12 @@ Artisan::command('media:check', function (MediaHealthService $health) {
 })->purpose('Flag product images whose stored file can no longer be read');
 
 Schedule::command('media:check')->dailyAt('03:30')->withoutOverlapping()->runInBackground();
+
+/*
+ * ── Product translations ────────────────────────────────────────────
+ *
+ * `products:translate` sends the catalogue's translations to Claude as a
+ * Message Batch; this writes each batch back once Claude has finished it
+ * (ProductTranslationBatchService). With no batch waiting it makes no call.
+ */
+Schedule::command('products:translate-collect')->everyFiveMinutes()->withoutOverlapping();

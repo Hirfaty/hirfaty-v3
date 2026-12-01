@@ -1408,10 +1408,14 @@ const ProductDetail = ({
                                 <p
                                     className={`text-souk-brown-deep/55 ${EYEBROW}`}
                                 >
-                                    {group.name}
+                                    {group.label}
                                     {selection[group.name] && (
                                         <span className="ms-2 tracking-normal text-souk-title normal-case">
-                                            {selection[group.name]}
+                                            {group.values.find(
+                                                (v) =>
+                                                    v.value ===
+                                                    selection[group.name],
+                                            )?.label ?? selection[group.name]}
                                         </span>
                                     )}
                                 </p>
@@ -1419,7 +1423,7 @@ const ProductDetail = ({
                                     {group.values.map((v) => (
                                         <OptionValue
                                             key={v.value}
-                                            label={v.value}
+                                            label={v.label}
                                             selected={
                                                 selection[group.name] ===
                                                 v.value

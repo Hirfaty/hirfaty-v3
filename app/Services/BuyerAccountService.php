@@ -434,10 +434,11 @@ class BuyerAccountService
                     'unit_price' => $item->unit_price,
                     'subtotal' => $item->subtotal,
                     // The purchase-time snapshot ("Rouge / M"), never the live
-                    // variant — see OrderItem::variant().
-                    'variant_label' => $item->variant_label,
+                    // variant — see OrderItem::variant() — each value put in
+                    // the visitor's language when the product still exists.
+                    'variant_label' => $item->product?->variantLabelFor($item->variant_label) ?? $item->variant_label,
                     'product' => [
-                        'name' => $item->product?->name,
+                        'name' => $item->product?->nameFor(),
                         'slug' => $item->product?->slug,
                         'image' => $item->product?->images->first()?->url,
                     ],

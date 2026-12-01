@@ -174,4 +174,27 @@ return [
         'pickup_point_id' => env('CATHEDIS_PICKUP_POINT_ID'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Anthropic (Claude) — product translations
+    |--------------------------------------------------------------------------
+    |
+    | Translates product names, descriptions and variant values from French
+    | into English and Arabic (ProductTranslationService): the queued job an
+    | admin's save starts (TranslateProduct), and `products:translate` for the
+    | catalogue. Nothing on a buyer's request or the admin's save ever waits on
+    | it. Without a key nothing is queued and the command refuses; the
+    | storefront keeps showing the French.
+    |
+    | Sonnet, effort `low`: plenty for translation and quick; raise either if
+    | a language reads thin.
+    |
+    */
+
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'translation_model' => env('ANTHROPIC_TRANSLATION_MODEL', 'claude-sonnet-5-5'),
+        'translation_effort' => env('ANTHROPIC_TRANSLATION_EFFORT', 'low'),
+    ],
+
 ];

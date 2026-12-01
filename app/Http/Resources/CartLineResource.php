@@ -40,7 +40,8 @@ class CartLineResource extends JsonResource
         return [
             'id' => $this->id,
             'product_id' => $this->product_id,
-            'name' => $this->product?->name ?? '',
+            // In the visitor's language, like the rest of the basket.
+            'name' => $this->product?->nameFor() ?? '',
             'slug' => $this->product?->slug,
 
             // Checkout still splits one basket into an order per store for
@@ -59,7 +60,7 @@ class CartLineResource extends JsonResource
                 ?? $this->product?->images->first()?->url,
 
             // "Rouge / M", or null on a product without variants.
-            'variant_label' => $this->variantLabel(),
+            'variant_label' => $this->product?->variantLabelFor($this->variantLabel()) ?? $this->variantLabel(),
 
             'quantity' => $qty,
 

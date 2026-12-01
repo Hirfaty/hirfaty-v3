@@ -59,6 +59,8 @@
             NewsletterResendSyncTest sets fake values per test.
         -->
         <env name="RESEND_API_KEY" value=""/>
+        <!-- No Claude key, whatever .env holds: a saved product would otherwise queue a real translation (the queue is sync here). -->
+        <env name="ANTHROPIC_API_KEY" value=""/>
         <env name="RESEND_NEWSLETTER_SEGMENT_ID" value=""/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

@@ -40,7 +40,7 @@ class AdminProductListService
      * orders the rows; it travels with the filters so that changing a filter,
      * turning a page or exporting keeps it.
      */
-    public const FILTERS = ['search', 'category_id', 'status', 'images', 'price', 'stock', 'variants', 'sort'];
+    public const FILTERS = ['search', 'category_id', 'status', 'images', 'price', 'stock', 'variants', 'translation', 'sort'];
 
     /** The orders listing() knows; anything else lists newest first. */
     public const SORTS = [
@@ -105,7 +105,7 @@ class AdminProductListService
      * An unrecognised `images` / `price` / `stock` / `variants` value filters
      * nothing.
      *
-     * @param  array{search?: ?string, category_id?: int|string|null, status?: ?string, images?: ?string, price?: ?string, stock?: ?string, variants?: ?string}  $filters
+     * @param  array{search?: ?string, category_id?: int|string|null, status?: ?string, images?: ?string, price?: ?string, stock?: ?string, variants?: ?string, translation?: ?string}  $filters
      * @return Builder<Product>
      */
     public function query(array $filters): Builder
@@ -130,7 +130,13 @@ class AdminProductListService
             ->when(($filters['stock'] ?? null) === 'in', fn ($query) => $query->where($this->inStock(...)))
             ->when(($filters['stock'] ?? null) === 'out', fn ($query) => $query->whereNot($this->inStock(...)))
             ->when(($filters['variants'] ?? null) === 'with', fn ($query) => $query->where('has_variants', true))
-            ->when(($filters['variants'] ?? null) === 'without', fn ($query) => $query->where('has_variants', false));
+            ->when(($filters['variants'] ?? null) === 'without', fn ($query) => $query->where('has_variants', false))
+            // English or Arabic never translated — what `products:translate` would pick up.
+            ->when(($filters['translation'] ?? null) === 'missing', fn ($query) => $query->where(function ($q) {
+                foreach (Product::TRANSLATED_LOCALES as $locale) {
+                    $q->orWhereNull("translations->{$locale}->name");
+                }
+            }));
     }
 
     /**

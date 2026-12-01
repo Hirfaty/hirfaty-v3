@@ -222,6 +222,12 @@ return [
     'detail.specs_length' => 'الطول',
     'detail.specs_width' => 'العرض',
     'detail.specs_height' => 'الارتفاع',
+    // Variant axes by type (ProductVariantOption::TYPES); an `other` axis is named per product.
+    'detail.axis_color' => 'اللون',
+    'detail.axis_dimension' => 'المقاس',
+    'detail.axis_material' => 'المادة',
+    'detail.axis_finish' => 'التشطيب',
+    'detail.axis_pattern' => 'النقش',
 
     // Reassurance row
     'detail.trust_materials_title' => 'مواد طبيعية',

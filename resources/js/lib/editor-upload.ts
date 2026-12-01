@@ -1,3 +1,5 @@
+import { csrfToken } from '@/lib/csrf';
+
 /** Largest image Admin\BlogController::uploadImage accepts (its `max:4096`). */
 export const MAX_EDITOR_IMAGE_BYTES = 4 * 1024 * 1024;
 
@@ -8,13 +10,6 @@ export const EDITOR_IMAGE_TYPES = [
     'image/webp',
     'image/gif',
 ];
-
-/** Laravel accepts the session CSRF token as an X-XSRF-TOKEN header. */
-function csrfToken(): string {
-    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
-
-    return match ? decodeURIComponent(match[1]) : '';
-}
 
 /**
  * Send one image to the editor's upload endpoint and resolve with its public

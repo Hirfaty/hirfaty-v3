@@ -168,16 +168,18 @@ class SeoService
         $images = $product->images->pluck('url')->filter()->take(10)->values()->all();
         $offer = $this->offer($product, $url);
         $storeName = $product->store?->store_name;
+        // The page's language: /en/… is indexed with the English text.
+        $name = $product->nameFor();
 
-        $description = $product->description ?: __('seo.product', [
-            'product' => $product->name,
+        $description = $product->descriptionFor() ?: __('seo.product', [
+            'product' => $name,
             'store' => $storeName ?? self::BRAND,
         ]);
 
         $schema = array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'Product',
-            'name' => $product->name,
+            'name' => $name,
             'description' => $this->clean($description, 5000),
             'image' => $images ?: null,
             'sku' => $product->sku ?: null,
@@ -223,15 +225,15 @@ class SeoService
             $crumbs[] = [$product->category->translated_name, $this->categoryUrl($product->category)];
         }
 
-        $crumbs[] = [$product->name, $url];
+        $crumbs[] = [$name, $url];
 
         return [
-            'title' => $this->title($product->name),
+            'title' => $this->title($name),
             'description' => $description,
             'canonical' => $url,
             'type' => 'product',
             'image' => $images[0] ?? null,
-            'image_alt' => $product->name,
+            'image_alt' => $name,
             'meta' => array_filter([
                 'product:price:amount' => $offer['price'],
                 'product:price:currency' => $offer['price'] !== null ? self::CURRENCY : null,

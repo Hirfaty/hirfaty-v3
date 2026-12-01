@@ -126,7 +126,7 @@ class CartService
             }
 
             if (! $product->isVisibleTo($audience)) {
-                return __('buyer.cart.err_pro_only_line', ['name' => $product->name]);
+                return __('buyer.cart.err_pro_only_line', ['name' => $product->nameFor()]);
             }
 
             $minimum = $product->minOrderQtyFor($audience);
@@ -134,7 +134,7 @@ class CartService
             if ((int) $item->quantity < $minimum) {
                 return __('buyer.cart.err_pro_minimum', [
                     'count' => $minimum,
-                    'name' => $product->name,
+                    'name' => $product->nameFor(),
                 ]);
             }
         }
@@ -160,7 +160,7 @@ class CartService
             throw ValidationException::withMessages([
                 'quantity' => __('buyer.cart.err_pro_minimum', [
                     'count' => $minimum,
-                    'name' => $product->name,
+                    'name' => $product->nameFor(),
                 ]),
             ]);
         }

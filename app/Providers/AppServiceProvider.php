@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Health\Checks\DiskSpaceCheck;
 use App\Services\LocaleService;
+use App\Services\Translation\ClaudeProductTranslator;
+use App\Services\Translation\ProductTranslator;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -29,7 +31,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Claude behind an interface, so the tests can stand in for it.
+        $this->app->bind(ProductTranslator::class, ClaudeProductTranslator::class);
     }
 
     /**

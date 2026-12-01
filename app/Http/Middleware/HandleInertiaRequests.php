@@ -293,10 +293,11 @@ class HandleInertiaRequests extends Middleware
 
             return [
                 'id' => $item->id,
-                'name' => $item->product?->name ?? 'Produit',
-                // e.g. "Rouge / M" — null for a product without variants, so
-                // the header can render it only when there is one.
-                'variant' => $item->variantLabel(),
+                'name' => $item->product?->nameFor() ?? 'Produit',
+                // e.g. "Rouge / M", in the visitor's language — null for a
+                // product without variants, so the header can render it only
+                // when there is one.
+                'variant' => $item->product?->variantLabelFor($item->variantLabel()) ?? $item->variantLabel(),
                 'image' => $image,
                 'seller' => $item->product?->store?->store_name ?? '',
                 'qty' => $qty,

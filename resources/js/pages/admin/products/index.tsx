@@ -20,6 +20,9 @@ import ExportMenu from '@/components/admin/export-menu';
 import QuickPhotoDialog, {
     hasBrokenPhoto,
 } from '@/components/admin/quick-photo-dialog';
+import TranslatingBadge, {
+    usePollWhile,
+} from '@/components/admin/translating-badge';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import ProductDescription from '@/components/product-description';
@@ -162,6 +165,7 @@ interface AdminProductsProps {
         price?: 'with' | 'without';
         stock?: 'in' | 'out';
         variants?: 'with' | 'without';
+        translation?: 'missing';
         sort?: string;
     };
     totalProducts: number;
@@ -185,6 +189,11 @@ function AdminProducts({
     imagesCheckedAt,
 }: AdminProductsProps) {
     const { t } = useTranslation();
+    // Rows whose translation is running turn into the result by themselves.
+    usePollWhile(
+        products.data.some((p) => p.is_translating),
+        ['products'],
+    );
     const [rawSelectedId, setSelectedId] = useState<number | null>(null);
     const [note, setNote] = useState('');
     const [search, setSearch] = useState(filters.search ?? '');
@@ -248,7 +257,14 @@ function AdminProducts({
     };
 
     const setFilter = (
-        key: 'category_id' | 'images' | 'price' | 'stock' | 'variants' | 'sort',
+        key:
+            | 'category_id'
+            | 'images'
+            | 'price'
+            | 'stock'
+            | 'variants'
+            | 'translation'
+            | 'sort',
         value: string | undefined,
     ) => {
         router.get(
@@ -629,6 +645,15 @@ function AdminProducts({
                     <option value="with">Avec déclinaisons</option>
                     <option value="without">Sans déclinaison</option>
                 </select>
+                <select
+                    value={filters.translation ?? ''}
+                    onChange={(e) => setFilter('translation', e.target.value)}
+                    aria-label="Filtrer par traduction"
+                    className={SELECT_CLASS}
+                >
+                    <option value="">Toutes les traductions</option>
+                    <option value="missing">Traduction manquante</option>
+                </select>
                 <div className="flex items-center gap-2 text-sm text-ink-soft">
                     <span>Trier par</span>
                     <select
@@ -822,6 +847,9 @@ function AdminProducts({
                                             <td className="px-5 py-3">
                                                 <p className="flex items-center gap-1.5 font-medium text-ink">
                                                     {p.name}
+                                                    {p.is_translating && (
+                                                        <TranslatingBadge />
+                                                    )}
                                                     {hasBrokenPhoto(p) && (
                                                         <ImageOff
                                                             className="h-3.5 w-3.5 shrink-0 text-terracotta"

@@ -15,6 +15,9 @@ import {
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import TranslatingBadge, {
+    usePollWhile,
+} from '@/components/admin/translating-badge';
 import ProductDescription from '@/components/product-description';
 import {
     AlertDialog,
@@ -40,6 +43,8 @@ import type {
     ProductStatus,
     ProductVariant,
     Store,
+    TranslatedLocale,
+    TranslationStatus,
     User,
 } from '@/types';
 
@@ -94,6 +99,8 @@ interface AdminProductShowProps {
         hs_code: string | null;
         hs_code_inherited: boolean;
     };
+    /** Per language — ProductTranslationService::status(). */
+    translationStatus: Record<TranslatedLocale, TranslationStatus>;
     product: Product & {
         /** Null when the owner's account no longer exists. */
         store: Store & { user: User | null };
@@ -106,6 +113,19 @@ interface AdminProductShowProps {
         variants: ProductVariant[];
     };
 }
+
+/** A translation's state, as the product form's tabs show it. */
+const TRANSLATION_STATUS: Record<
+    TranslationStatus,
+    { label: string; className: string }
+> = {
+    missing: { label: 'Manquante', className: 'bg-ink/5 text-ink-soft' },
+    outdated: {
+        label: 'À revoir — le français a changé',
+        className: 'bg-amber-100 text-amber-800',
+    },
+    current: { label: 'À jour', className: 'bg-emerald-100 text-emerald-800' },
+};
 
 /** Small bordered card, the base unit this whole page is built from. */
 function Card({
@@ -157,7 +177,11 @@ function AdminProductShow({
     product,
     reviews,
     shipping,
+    translationStatus,
 }: AdminProductShowProps) {
+    // The badge turns into the result by itself once the queue is done.
+    usePollWhile(!!product.is_translating, ['product', 'translationStatus']);
+
     const [mediaOpen, setMediaOpen] = useState(false);
     const [mediaIndex, setMediaIndex] = useState(0);
     const [deleteOpen, setDeleteOpen] = useState(false);
@@ -579,6 +603,87 @@ function AdminProductShow({
                                     </ul>
                                 </div>
                             )}
+                        </div>
+                    </Card>
+
+                    <Card
+                        title="Traductions"
+                        subtitle={
+                            product.is_translating ? (
+                                <TranslatingBadge className="mt-1" />
+                            ) : (
+                                'Automatique, en arrière-plan. Sans traduction, la boutique affiche le français.'
+                            )
+                        }
+                    >
+                        {!product.is_translating &&
+                            (['en', 'ar'] as const).some(
+                                (l) => translationStatus[l] !== 'current',
+                            ) && (
+                                <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3 text-xs text-ink-soft">
+                                    <span>
+                                        Traduction manquante ou à revoir.
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            router.post(
+                                                route(
+                                                    'admin.products.translate',
+                                                    product.id,
+                                                ),
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                        className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-ink shadow-sm transition hover:bg-ink/5"
+                                    >
+                                        Retraduire
+                                    </button>
+                                </div>
+                            )}
+                        <div className="divide-y divide-border">
+                            {(['en', 'ar'] as const).map((locale) => {
+                                const status =
+                                    TRANSLATION_STATUS[
+                                        translationStatus[locale]
+                                    ];
+
+                                return (
+                                    <div
+                                        key={locale}
+                                        className="flex items-center justify-between gap-4 px-5 py-3.5"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="text-xs font-medium text-ink-soft">
+                                                {locale === 'en'
+                                                    ? 'Anglais'
+                                                    : 'Arabe'}
+                                            </p>
+                                            <p
+                                                className="mt-0.5 truncate text-sm text-ink"
+                                                dir={
+                                                    locale === 'ar'
+                                                        ? 'rtl'
+                                                        : 'ltr'
+                                                }
+                                            >
+                                                {product.translations?.[locale]
+                                                    ?.name || '—'}
+                                            </p>
+                                        </div>
+                                        {product.is_translating ? (
+                                            <TranslatingBadge />
+                                        ) : (
+                                            <span
+                                                className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${status.className}`}
+                                            >
+                                                {status.label}
+                                            </span>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     </Card>
 

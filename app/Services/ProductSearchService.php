@@ -29,10 +29,26 @@ class ProductSearchService
     ];
 
     /**
+     * The Arabic spellings searched as one: the alef forms with a hamza or
+     * madda as a bare alef, tā' marbūṭa as hā', alef maqṣūra as yā', and no
+     * tatweel or short-vowel marks — so "طاجين" finds "طَاجِين" and "أواني"
+     * finds "اواني". Applied to the term and to the Arabic translations.
+     */
+    private const ARABIC_FOLDS = [
+        'أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ٱ' => 'ا', 'ة' => 'ه', 'ى' => 'ي',
+        'ـ' => '', "\u{064B}" => '', "\u{064C}" => '', "\u{064D}" => '', "\u{064E}" => '',
+        "\u{064F}" => '', "\u{0650}" => '', "\u{0651}" => '', "\u{0652}" => '',
+    ];
+
+    /**
      * Narrow a product query to rows matching a free-text term.
      *
      * Shared by the listing and the header's live suggestions so the two can
      * never disagree about what a search means.
+     *
+     * Every language is searched whatever the visitor reads in: an English
+     * visitor typing "tagine" and an Arabic one typing "طاجين" both find the
+     * tajines, as does anyone typing the French.
      *
      * @param  Builder<Product>  $query
      * @return Builder<Product>
@@ -43,12 +59,31 @@ class ProductSearchService
 
         return $query->where(function (Builder $q) use ($needle) {
             $q->whereRaw($this->foldedLike('products.name'), [$needle])
-                ->orWhereRaw($this->foldedLike('products.description'), [$needle])
-                ->orWhereHas(
-                    'store',
-                    fn ($s) => $s->whereRaw($this->foldedLike('stores.store_name'), [$needle])
-                );
+                ->orWhereRaw($this->foldedLike('products.description'), [$needle]);
+
+            foreach (Product::TRANSLATED_LOCALES as $locale) {
+                foreach (['name', 'description'] as $field) {
+                    $q->orWhereRaw($this->foldedLike($this->translation($locale, $field), $locale === 'ar'), [$needle]);
+                }
+            }
+
+            $q->orWhereHas(
+                'store',
+                fn ($s) => $s->whereRaw($this->foldedLike('stores.store_name'), [$needle])
+            );
         });
+    }
+
+    /**
+     * One translated field of a product as an SQL expression (NULL while it
+     * is untranslated). `$locale` and `$field` go into the SQL as written:
+     * only ever pass the constants.
+     */
+    private function translation(string $locale, string $field): string
+    {
+        return DB::getDriverName() === 'pgsql'
+            ? "(products.translations->'{$locale}'->>'{$field}')"
+            : "json_extract(products.translations, '$.{$locale}.{$field}')";
     }
 
     /**
@@ -57,7 +92,7 @@ class ProductSearchService
      */
     public function needle(string $term): string
     {
-        return '%'.strtr(mb_strtolower($term), self::FOLDS).'%';
+        return '%'.strtr(strtr(mb_strtolower($term), self::FOLDS), self::ARABIC_FOLDS).'%';
     }
 
     /**
@@ -72,13 +107,53 @@ class ProductSearchService
      * shopper types. The chain is for the SQLite used locally and in tests,
      * whose LOWER() leaves non-ASCII letters alone — hence the capitals.
      *
+     * An Arabic column is folded the Arabic way instead (ARABIC_FOLDS);
+     * unaccent knows nothing of Arabic.
+     *
      * `$column` goes into the SQL as written: never pass it user input.
      */
-    public function foldedLike(string $column): string
+    public function foldedLike(string $column, bool $arabic = false): string
     {
+        if ($arabic) {
+            return $this->arabicFolded($column).' LIKE ?';
+        }
+
         $pattern = DB::getDriverName() === 'pgsql' ? 'unaccent(?)' : '?';
 
         return $this->folded($column)." LIKE {$pattern}";
+    }
+
+    /**
+     * An Arabic column folded as ARABIC_FOLDS folds the term. Postgres's
+     * translate() maps each letter of the first list onto the second and
+     * drops the ones past its end — the marks; SQLite has to REPLACE().
+     */
+    private function arabicFolded(string $column): string
+    {
+        $from = '';
+        $to = '';
+        $drop = '';
+
+        foreach (self::ARABIC_FOLDS as $letter => $plain) {
+            if ($plain === '') {
+                $drop .= $letter;
+            } else {
+                $from .= $letter;
+                $to .= $plain;
+            }
+        }
+
+        if (DB::getDriverName() === 'pgsql') {
+            return "translate(LOWER({$column}), '{$from}{$drop}', '{$to}')";
+        }
+
+        $sql = "LOWER({$column})";
+
+        foreach (self::ARABIC_FOLDS as $letter => $plain) {
+            $sql = "REPLACE({$sql}, '{$letter}', '{$plain}')";
+        }
+
+        return $sql;
     }
 
     /**
@@ -132,6 +207,17 @@ class ProductSearchService
             ->whereIn('visibility', ['both', $audience])
             ->with(['store', 'category', 'images']);
 
+        $needle = $this->needle($term);
+        $locale = app()->getLocale();
+        $nameHit = $this->foldedLike('products.name');
+        $bindings = [$needle];
+
+        // The name in the visitor's language counts as a name hit too.
+        if (in_array($locale, Product::TRANSLATED_LOCALES, true)) {
+            $nameHit .= ' OR '.$this->foldedLike($this->translation($locale, 'name'), $locale === 'ar');
+            $bindings[] = $needle;
+        }
+
         $products = $this->applyTerm($query, $term)
             /*
              * A name hit outranks a description or shop-name hit: someone
@@ -139,16 +225,14 @@ class ProductSearchService
              * mentions one. `id` breaks ties so the list is stable between
              * keystrokes rather than reshuffling under the cursor.
              */
-            ->orderByRaw('CASE WHEN '.$this->foldedLike('products.name').' THEN 0 ELSE 1 END', [
-                $this->needle($term),
-            ])
+            ->orderByRaw("CASE WHEN {$nameHit} THEN 0 ELSE 1 END", $bindings)
             ->orderByDesc('id')
             ->limit($limit)
             ->get();
 
         return $products->map(fn (Product $product) => [
             'id' => $product->id,
-            'name' => $product->name,
+            'name' => $product->nameFor(),
             'slug' => $product->slug,
             'price' => $product->priceFor($audience),
             'image' => $product->images->first()?->url,

@@ -18,6 +18,7 @@ use App\Services\ProductBulkStatusService;
 use App\Services\ProductDeletionService;
 use App\Services\ProductDetailService;
 use App\Services\ProductShippingService;
+use App\Services\ProductTranslationService;
 use App\Services\ProductVariantService;
 use App\Services\ReviewService;
 use App\Services\SpreadsheetExportService;
@@ -37,6 +38,7 @@ class ProductController extends Controller
         private readonly ProductShippingService $shipping,
         private readonly ProductVariantService $variants,
         private readonly HtmlSanitizer $sanitizer,
+        private readonly ProductTranslationService $translations,
     ) {}
 
     public function index(Request $request, AdminProductListService $list)
@@ -97,6 +99,7 @@ class ProductController extends Controller
             'price' => ['nullable', Rule::in(['with', 'without'])],
             'stock' => ['nullable', Rule::in(['in', 'out'])],
             'variants' => ['nullable', Rule::in(['with', 'without'])],
+            'translation' => ['nullable', Rule::in(['missing'])],
             'sort' => ['nullable', Rule::in(AdminProductListService::SORTS)],
         ]);
 
@@ -178,6 +181,9 @@ class ProductController extends Controller
             return $product;
         });
 
+        // In the background: the admin is not kept waiting on Claude.
+        $this->translations->queue($product);
+
         return redirect()
             ->route('admin.products.show', $product)
             ->with(
@@ -238,6 +244,9 @@ class ProductController extends Controller
             $this->uploadMedia($product, $request);
             $this->applyMediaOrder($product, $data['media_order'] ?? []);
         });
+
+        // In the background: the admin is not kept waiting on Claude.
+        $this->translations->queue($product);
 
         return redirect()
             ->route('admin.products.show', $product)
@@ -596,6 +605,7 @@ class ProductController extends Controller
                 'hs_code' => $this->shipping->hsCode($product),
                 'hs_code_inherited' => $product->hs_code === null,
             ],
+            'translationStatus' => $this->translations->status($product),
         ]);
     }
 
@@ -618,6 +628,21 @@ class ProductController extends Controller
                 'back_url' => route('admin.products.show', $product),
             ],
         ]);
+    }
+
+    /**
+     * "Retraduire" on the product page: queue the translation again — after
+     * a failure, or to pick up a French text edited meanwhile.
+     */
+    public function translate(Product $product)
+    {
+        if (! $this->translations->queue($product)) {
+            return back()->with('error', $product->is_translating
+                ? 'La traduction est déjà en cours.'
+                : 'Rien à traduire : les traductions sont à jour, ou aucune clé Claude n’est configurée.');
+        }
+
+        return back()->with('success', 'Traduction lancée en arrière-plan.');
     }
 
     public function approve(Product $product)

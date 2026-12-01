@@ -62,9 +62,10 @@
             @foreach ($items as $item)
                 <tr>
                     <td align="{{ $start }}" style="{{ $cell }}">
-                        {{ $item->product->name ?? '—' }}
+                        {{-- In the email's language: the buyer's own, French for the desk. --}}
+                        {{ $item->product?->nameFor($locale) ?? '—' }}
                         @if ($item->variant_label)
-                            <br><span style="font-size:12px; color:{{ $theme['muted'] }};">{{ $item->variant_label }}</span>
+                            <br><span style="font-size:12px; color:{{ $theme['muted'] }};">{{ $item->product?->variantLabelFor($item->variant_label, $locale) ?? $item->variant_label }}</span>
                         @endif
                     </td>
                     <td align="center" style="{{ $cell }} color:{{ $theme['muted'] }};" dir="ltr">&times; {{ $item->quantity }}</td>

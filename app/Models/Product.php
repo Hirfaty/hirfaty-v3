@@ -2,10 +2,21 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
+    /**
+     * The language `name`, `description` and the variant options are written
+     * in. Parcels, customs, Arabic invoices (dompdf cannot shape Arabic) and
+     * the back office read it as it is.
+     */
+    public const SOURCE_LOCALE = 'fr';
+
+    /** The languages `translations` holds the text in. */
+    public const TRANSLATED_LOCALES = ['en', 'ar'];
+
     /** Audience whose price list applies to a normal (retail) buyer. */
     public const AUDIENCE_INDIVIDUAL = 'individual';
 
@@ -25,7 +36,19 @@ class Product extends Model
         // ship from their own countries.
         'weight', 'weight_unit', 'length', 'width', 'height', 'dimension_unit',
         'hs_code', 'customs_description', 'is_fragile', 'handling_days',
+        // Written only through ProductTranslationService — see nameFor().
+        'translations', 'translation_queued_at',
     ];
+
+    /**
+     * How long a queued translation is believed to be running. A worker that
+     * died leaves the marker behind; past this the product stops showing the
+     * spinner and can be translated again.
+     */
+    public const TRANSLATING_FOR_MINUTES = 15;
+
+    /** Serialised with the product so the admin pages can show the spinner. */
+    protected $appends = ['is_translating'];
 
     protected $casts = [
         'base_price' => 'decimal:2',
@@ -40,6 +63,9 @@ class Product extends Model
         'height' => 'decimal:2',
         'is_fragile' => 'boolean',
         'handling_days' => 'integer',
+        // `unicode`: Arabic is stored as Arabic, not as six-byte \u escapes.
+        'translations' => 'json:unicode',
+        'translation_queued_at' => 'datetime',
     ];
 
     public function store()
@@ -213,5 +239,80 @@ class Product extends Model
     public function reviewer()
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * Whether its translation is waiting in, or running from, the queue
+     * (`is_translating`).
+     */
+    protected function isTranslating(): Attribute
+    {
+        return Attribute::get(fn (): bool => $this->translation_queued_at !== null
+            && $this->translation_queued_at->gt(now()->subMinutes(self::TRANSLATING_FOR_MINUTES)));
+    }
+
+    /**
+     * The product's name in a language (the visitor's by default), falling
+     * back to the French one until that language has been translated — so a
+     * page never shows a blank where the name goes.
+     *
+     * Only what a buyer sees reads this. Everything the desk, the carriers and
+     * customs read keeps `name`, the French.
+     */
+    public function nameFor(?string $locale = null): string
+    {
+        return $this->translated('name', $locale) ?? (string) $this->name;
+    }
+
+    /** The description (sanitised HTML) in a language, falling back to the French. */
+    public function descriptionFor(?string $locale = null): ?string
+    {
+        return $this->translated('description', $locale) ?? $this->description;
+    }
+
+    /**
+     * A variant value ("Rouge") or a desk-named axis in a language, falling
+     * back to the French text itself.
+     */
+    public function optionFor(string $french, ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+
+        if ($locale === self::SOURCE_LOCALE) {
+            return $french;
+        }
+
+        $translated = $this->translations[$locale]['options'][$french] ?? null;
+
+        return is_string($translated) && trim($translated) !== '' ? $translated : $french;
+    }
+
+    /**
+     * A variant label built or stored in French ("Rouge / M") in a language,
+     * value by value — what a basket line or an order line shows.
+     */
+    public function variantLabelFor(?string $label, ?string $locale = null): ?string
+    {
+        if ($label === null || $label === '') {
+            return $label;
+        }
+
+        return collect(explode(' / ', $label))
+            ->map(fn (string $value) => $this->optionFor($value, $locale))
+            ->implode(' / ');
+    }
+
+    /** One translated field, or null in French or while it is untranslated. */
+    private function translated(string $field, ?string $locale): ?string
+    {
+        $locale ??= app()->getLocale();
+
+        if ($locale === self::SOURCE_LOCALE) {
+            return null;
+        }
+
+        $value = $this->translations[$locale][$field] ?? null;
+
+        return is_string($value) && trim($value) !== '' ? $value : null;
     }
 }

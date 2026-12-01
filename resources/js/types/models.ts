@@ -163,6 +163,22 @@ export interface ProductVariant {
 export type WeightUnit = 'g' | 'kg';
 export type DimensionUnit = 'cm' | 'm';
 
+/** The languages a product is translated into; French is the source. */
+export type TranslatedLocale = 'en' | 'ar';
+
+/** One language of `products.translations`. */
+export interface ProductTranslation {
+    name?: string;
+    description?: string | null;
+    /** Variant values and desk-named axes, keyed by their French text. */
+    options?: Record<string, string>;
+    /** Fingerprint of the French it was made from. */
+    source?: string | null;
+}
+
+/** Where a language stands: never translated, French changed since, or fine. */
+export type TranslationStatus = 'missing' | 'outdated' | 'current';
+
 export interface Product {
     id: number;
     store_id: number;
@@ -171,6 +187,16 @@ export interface Product {
     slug: string;
     sku: string | null;
     description: string | null;
+    /**
+     * English and Arabic text (admin screens only — the storefront receives
+     * `name` and `description` already in the visitor's language). See
+     * ProductTranslationService.
+     */
+    translations?: Partial<
+        Record<TranslatedLocale, ProductTranslation | undefined>
+    > | null;
+    /** Its translation is waiting in, or running from, the queue. */
+    is_translating?: boolean;
     /**
      * Null when the admin catalogued the piece before agreeing a price. Such
      * a product never reaches the storefront, so buyer-facing screens can
