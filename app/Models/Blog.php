@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTranslatedText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -27,6 +28,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  */
 class Blog extends Model
 {
+    use HasTranslatedText;
+
     /** Live on the public blog, from the moment it is saved. */
     public const STATUS_PUBLISHED = 'published';
 
@@ -52,6 +55,21 @@ class Blog extends Model
     protected $casts = [
         'published_at' => 'datetime',
     ];
+
+    public function translatableFields(): array
+    {
+        return ['title' => 'text', 'excerpt' => 'text', 'content' => 'html'];
+    }
+
+    public function translationSubject(): string
+    {
+        return 'journal article';
+    }
+
+    public function wantsTranslation(): bool
+    {
+        return filled($this->title);
+    }
 
     public function author(): BelongsTo
     {
@@ -99,7 +117,7 @@ class Blog extends Model
      */
     public function readingMinutes(): int
     {
-        $text = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $this->content)) ?? '');
+        $text = trim(preg_replace('/\s+/u', ' ', strip_tags((string) $this->textFor('content'))) ?? '');
         $words = $text === '' ? 0 : count(explode(' ', $text));
 
         return max(1, (int) ceil($words / self::WORDS_PER_MINUTE));

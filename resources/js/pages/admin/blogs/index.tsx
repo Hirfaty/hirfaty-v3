@@ -17,6 +17,10 @@ import {
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import {
+    TranslationState,
+    usePollWhile,
+} from '@/components/admin/translating-badge';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -72,6 +76,10 @@ const Index = ({
     statuses: BlogStatus[];
 }) => {
     const { t } = useTranslation();
+    usePollWhile(
+        blogs.data.some((blog) => blog.is_translating),
+        ['blogs'],
+    );
     const [search, setSearch] = useState(filters.search);
     const [searching, setSearching] = useState(false);
     // Skip the debounced effect's own request on first render — otherwise
@@ -286,6 +294,18 @@ const Index = ({
                                                     {blog.reading_minutes} min ·
                                                     /{blog.slug}
                                                 </p>
+                                                <TranslationState
+                                                    isTranslating={
+                                                        blog.is_translating
+                                                    }
+                                                    isTranslated={
+                                                        blog.is_translated
+                                                    }
+                                                    url={route(
+                                                        'admin.blogs.translate',
+                                                        blog.id,
+                                                    )}
+                                                />
                                             </div>
                                         </div>
                                     </TableCell>

@@ -75,15 +75,15 @@ class ProductSearchService
     }
 
     /**
-     * One translated field of a product as an SQL expression (NULL while it
-     * is untranslated). `$locale` and `$field` go into the SQL as written:
+     * One translated field (of a product by default) as an SQL expression (NULL while it
+     * is untranslated). The arguments go into the SQL as written:
      * only ever pass the constants.
      */
-    private function translation(string $locale, string $field): string
+    public function translation(string $locale, string $field, string $table = 'products'): string
     {
         return DB::getDriverName() === 'pgsql'
-            ? "(products.translations->'{$locale}'->>'{$field}')"
-            : "json_extract(products.translations, '$.{$locale}.{$field}')";
+            ? "({$table}.translations->'{$locale}'->>'{$field}')"
+            : "json_extract({$table}.translations, '$.{$locale}.{$field}')";
     }
 
     /**

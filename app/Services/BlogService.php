@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Blog;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +20,34 @@ use Illuminate\Support\Str;
  */
 class BlogService
 {
-    public function __construct(private HtmlSanitizer $sanitizer) {}
+    public function __construct(
+        private HtmlSanitizer $sanitizer,
+        private ProductSearchService $search,
+    ) {}
+
+    /**
+     * Narrow a query to articles whose title or excerpt matches, in any
+     * language — the reader searches in theirs, whatever the original is in.
+     *
+     * @param  Builder<Blog>  $query
+     */
+    public function search(Builder $query, string $term): void
+    {
+        $needle = $this->search->needle($term);
+
+        $query->where(function (Builder $q) use ($needle) {
+            foreach (['title', 'excerpt'] as $field) {
+                $q->orWhereRaw($this->search->foldedLike("blogs.{$field}"), [$needle]);
+
+                foreach (TextTranslationService::LOCALES as $locale) {
+                    $q->orWhereRaw(
+                        $this->search->foldedLike($this->search->translation($locale, $field, 'blogs'), $locale === 'ar'),
+                        [$needle],
+                    );
+                }
+            }
+        });
+    }
 
     /**
      * @param  array{title: string, excerpt?: ?string, content?: ?string, status: string}  $data

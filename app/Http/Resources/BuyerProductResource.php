@@ -93,7 +93,7 @@ class BuyerProductResource extends JsonResource
             'store' => [
                 'id' => $this->store?->id,
                 'slug' => $this->store?->slug,
-                'description' => $this->store?->description,
+                'description' => $this->store?->textFor('description'),
                 'store_name' => $this->store?->store_name,
                 /*
                  * Drives the "Vérifié par Hirfaty" mark beside the shop name.

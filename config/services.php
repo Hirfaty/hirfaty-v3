@@ -186,14 +186,14 @@ return [
     | it. Without a key nothing is queued and the command refuses; the
     | storefront keeps showing the French.
     |
-    | Sonnet, effort `low`: plenty for translation and quick; raise either if
+    | Opus, effort `low`: plenty for translation and quick; raise either if
     | a language reads thin.
     |
     */
 
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
-        'translation_model' => env('ANTHROPIC_TRANSLATION_MODEL', 'claude-sonnet-5-5'),
+        'translation_model' => env('ANTHROPIC_TRANSLATION_MODEL', 'claude-opus-5-5'),
         'translation_effort' => env('ANTHROPIC_TRANSLATION_EFFORT', 'low'),
     ],
 

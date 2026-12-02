@@ -11,6 +11,7 @@ import {
     ImagePlus,
     Loader2,
     Save,
+    Languages,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { RichTextEditor } from '@/components/ui/rich-text-editor';
@@ -215,6 +216,17 @@ export function BlogForm({ blog, statuses, action, uploadUrl }: BlogFormProps) {
 
     return (
         <form onSubmit={handleSubmit} className="mx-auto max-w-4xl space-y-6">
+            <p className="flex items-start gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-ink-soft">
+                <Languages className="mt-0.5 h-4 w-4 shrink-0 text-ink" />
+                <span>
+                    <strong className="font-medium text-ink">
+                        Écrivez l’article en français.
+                    </strong>{' '}
+                    Il est traduit automatiquement en anglais et en arabe, en
+                    arrière-plan, après l’enregistrement.
+                </span>
+            </p>
+
             {/* ── Word import ── */}
             <section className="rounded-xl border border-dashed border-border bg-card p-5 shadow-sm md:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">

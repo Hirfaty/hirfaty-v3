@@ -15,6 +15,10 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import ExportMenu from '@/components/admin/export-menu';
+import {
+    TranslationState,
+    usePollWhile,
+} from '@/components/admin/translating-badge';
 import { Button } from '@/components/ui/button';
 import {
     Table,
@@ -38,6 +42,9 @@ interface StoreRow {
     type: string;
     logo: string | null;
     description: string | null;
+    is_translating: boolean;
+    /** Null when there is nothing to translate. */
+    is_translated: boolean | null;
     verification_status: VerificationStatus;
     rejection_reason: string | null;
     submitted_at: string | null;
@@ -101,6 +108,10 @@ const Index = ({
     statuses: VerificationStatus[];
 }) => {
     const { t } = useTranslation();
+    usePollWhile(
+        stores.data.some((store) => store.is_translating),
+        ['stores'],
+    );
     const [search, setSearch] = useState(filters.search);
     const [searching, setSearching] = useState(false);
     const isFirstRender = useRef(true);
@@ -381,6 +392,18 @@ const Index = ({
                                                     {store.submitted_at &&
                                                         ` · déposé le ${formatDate(store.submitted_at)}`}
                                                 </p>
+                                                <TranslationState
+                                                    isTranslating={
+                                                        store.is_translating
+                                                    }
+                                                    isTranslated={
+                                                        store.is_translated
+                                                    }
+                                                    url={route(
+                                                        'admin.stores.translate',
+                                                        store.id,
+                                                    )}
+                                                />
                                             </div>
                                         </div>
                                     </TableCell>

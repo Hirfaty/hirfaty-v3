@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Blog;
+use App\Services\TextTranslationService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,6 +21,20 @@ class BlogResource extends JsonResource
      */
     private bool $withContent = false;
 
+    /**
+     * The text as it was written, and where its translations stand, for the
+     * admin screens — which must never load a translation into the form that
+     * saves the original. Everyone else gets the visitor's language.
+     */
+    private bool $forAdmin = false;
+
+    public function forAdmin(): static
+    {
+        $this->forAdmin = true;
+
+        return $this;
+    }
+
     public function withContent(): static
     {
         $this->withContent = true;
@@ -34,14 +49,14 @@ class BlogResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'title' => $this->title,
+            'title' => $this->wording('title'),
             'slug' => $this->slug,
-            'excerpt' => $this->excerpt,
+            'excerpt' => $this->wording('excerpt'),
 
             // Sanitised on write by HtmlSanitizer, so the pages that render it
             // with dangerouslySetInnerHTML are rendering an allowlisted subset.
             $this->mergeWhen($this->withContent, fn () => [
-                'content' => $this->content,
+                'content' => $this->wording('content'),
             ]),
 
             'status' => $this->status,
@@ -58,6 +73,16 @@ class BlogResource extends JsonResource
             ),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
+
+            $this->mergeWhen($this->forAdmin, fn () => [
+                'is_translating' => $this->is_translating,
+                'is_translated' => app(TextTranslationService::class)->isCurrent($this->resource),
+            ]),
         ];
+    }
+
+    private function wording(string $field): ?string
+    {
+        return $this->forAdmin ? $this->resource->{$field} : $this->textFor($field);
     }
 }

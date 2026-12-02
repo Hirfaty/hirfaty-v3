@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\BlogResource;
 use App\Models\Blog;
+use App\Services\BlogService;
 use App\Services\SeoService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,15 +14,14 @@ use Inertia\Inertia;
  */
 class BlogController extends Controller
 {
+    public function __construct(private BlogService $blogs) {}
+
     public function index(Request $request)
     {
         $query = Blog::published()->with(['author', 'media']);
 
         if ($search = $request->string('search')->trim()->value()) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('excerpt', 'like', "%{$search}%");
-            });
+            $this->blogs->search($query, $search);
         }
 
         $blogs = $query->latest('published_at')->paginate(9)->withQueryString();

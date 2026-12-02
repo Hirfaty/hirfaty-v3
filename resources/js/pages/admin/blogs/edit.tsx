@@ -2,6 +2,10 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, ExternalLink, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import BlogForm from '@/components/admin/BlogForm';
+import {
+    TranslationState,
+    usePollWhile,
+} from '@/components/admin/translating-badge';
 import { useTranslation } from '@/hooks/use-translation';
 import AdminLayout from '@/layouts/admin/layout';
 import { formatDate } from '@/lib/utils';
@@ -12,6 +16,8 @@ const Edit = ({
     statuses,
 }: PageProps & { blog: Blog; statuses: BlogStatus[] }) => {
     const { t } = useTranslation();
+    usePollWhile(!!blog.is_translating, ['blog']);
+
     const handleDelete = () => {
         if (
             confirm(
@@ -46,6 +52,13 @@ const Edit = ({
                         {' · '}
                         {blog.reading_minutes} min de lecture
                     </p>
+                    <div className="mt-2">
+                        <TranslationState
+                            isTranslating={blog.is_translating}
+                            isTranslated={blog.is_translated}
+                            url={route('admin.blogs.translate', blog.id)}
+                        />
+                    </div>
                 </div>
 
                 <div className="flex items-center gap-2">

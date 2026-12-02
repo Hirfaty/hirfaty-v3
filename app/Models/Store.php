@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTranslatedText;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -42,6 +43,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Store extends Model
 {
+    use HasTranslatedText;
+
     /** How the seller behind the shop is legally organised. */
     public const TYPES = ['artist', 'company', 'cooperative'];
 
@@ -97,6 +100,29 @@ class Store extends Model
     public function reviews()
     {
         return $this->hasMany(StoreReview::class);
+    }
+
+    // ── Translation ──────────────────────────────────────────────────
+
+    public function translatableFields(): array
+    {
+        return ['description' => 'text'];
+    }
+
+    public function translationSubject(): string
+    {
+        return "presentation of the shop \"{$this->store_name}\"";
+    }
+
+    /** Only once an admin has cleared the shop: anyone can sign up as a seller. */
+    public function wantsTranslation(): bool
+    {
+        return $this->isApproved() && filled($this->description);
+    }
+
+    public function translationTriggers(): array
+    {
+        return ['description', 'verification_status'];
     }
 
     // ── Verification ─────────────────────────────────────────────────

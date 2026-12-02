@@ -303,12 +303,14 @@ Route::middleware(['auth', 'verified', 'role:super_admin'])
         // POST, not PATCH: the form ships a cover image as multipart, which
         // browsers can only send on a POST — see BlogForm's own comment.
         Route::post('/blogs/{blog}', [Admin\BlogController::class, 'update'])->name('blogs.update');
+        Route::post('/blogs/{blog}/translate', [Admin\BlogController::class, 'translate'])->name('blogs.translate');
         Route::patch('/blogs/{blog}/archive', [Admin\BlogController::class, 'archive'])->name('blogs.archive');
         Route::delete('/blogs/{blog}', [Admin\BlogController::class, 'destroy'])->name('blogs.destroy');
 
         // Stores — the review queue a shop sits in before it may sell.
         Route::get('/stores', [Admin\StoreController::class, 'index'])->name('stores.index');
         Route::get('/stores/export', [Admin\StoreController::class, 'export'])->name('stores.export');
+        Route::post('/stores/{store}/translate', [Admin\StoreController::class, 'translate'])->name('stores.translate');
         Route::patch('/stores/{store}/approve', [Admin\StoreController::class, 'approve'])->name('stores.approve');
         Route::patch('/stores/{store}/reject', [Admin\StoreController::class, 'reject'])->name('stores.reject');
 

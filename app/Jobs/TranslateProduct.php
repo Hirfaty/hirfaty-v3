@@ -23,7 +23,7 @@ class TranslateProduct implements ShouldQueue
     public int $tries = 3;
 
     /**
-     * Under the queue's retry_after (90 s, config/queue.php): a job that
+     * Under the queue's retry_after (config/queue.php): a job that
      * outlived it would be handed to a second worker while still running.
      */
     public int $timeout = 85;

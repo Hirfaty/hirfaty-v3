@@ -2,13 +2,9 @@
 
 namespace App\Services\Translation;
 
-use Anthropic\Client;
 use Anthropic\Core\Exceptions\APIException;
 use Anthropic\Messages\Batches\MessageBatchIndividualResponse;
-use GuzzleHttp\Client as Guzzle;
-use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Facades\Log;
-use Psr\Http\Client\ClientInterface;
 
 /**
  * ProductTranslator on Claude, through the official SDK.
@@ -18,7 +14,7 @@ use Psr\Http\Client\ClientInterface;
  * out of prose. The prompt is fixed: the same rules for the admin's button,
  * `--sync` and the batches.
  */
-class ClaudeProductTranslator implements ProductTranslator
+class ClaudeProductTranslator extends ClaudeTranslator implements ProductTranslator
 {
     /**
      * Room for a long description in two languages, Arabic being the
@@ -28,7 +24,7 @@ class ClaudeProductTranslator implements ProductTranslator
     private const MAX_TOKENS = 16000;
 
     /**
-     * Under the queue's retry_after of 90 s (config/queue.php) — a call that
+     * Under TranslateProduct::$timeout and the queue's retry_after — a call that
      * outlived it would be run again by a second worker. The job retries
      * (TranslateProduct), so the SDK does not.
      */
@@ -55,55 +51,11 @@ class ClaudeProductTranslator implements ProductTranslator
         - Variant options are short labels a shopper picks from (colours, sizes, materials, finishes, patterns, or the name of an option group). Translate each as a short label in the same style; a size code or a measurement ("M", "XL", "Ø 30 cm") stays as it is. Return every option, with its French text unchanged in "source".
         PROMPT;
 
-    private ?Client $client = null;
-
-    /**
-     * @param  ClientInterface|null  $http  The HTTP client the SDK sends
-     *                                      through — the tests' stand-in for
-     *                                      Anthropic. Null: Guzzle.
-     */
-    public function __construct(private readonly ?ClientInterface $http = null) {}
-
-    public function isConfigured(): bool
-    {
-        return filled(config('services.anthropic.key'));
-    }
-
     public function translate(array $source, array $locales): array
     {
-        $params = $this->params($source, $locales);
+        [$stopReason, $json] = $this->send($this->params($source, $locales), self::TIMEOUT_SECONDS);
 
-        try {
-            $message = $this->client()->beta->messages->create(
-                maxTokens: $params['maxTokens'],
-                messages: $params['messages'],
-                model: $params['model'],
-                system: $params['system'],
-                outputConfig: $params['outputConfig'],
-                // Should Claude decline the listing (it should not: this is
-                // catalogue copy), the API retries on its default substitute
-                // instead of failing the button.
-                fallbacks: 'default',
-                betas: ['server-side-fallback-2026-07-01'],
-                requestOptions: [
-                    'maxRetries' => 0,
-                    'transporter' => $this->http ?? new Guzzle([
-                        'timeout' => self::TIMEOUT_SECONDS,
-                        'connect_timeout' => 10,
-                    ]),
-                ],
-            );
-        } catch (APIException $e) {
-            Log::warning('Claude translation failed: '.$e->getMessage());
-
-            throw new TranslationFailed('Claude n’a pas pu traduire ce produit pour le moment.', previous: $e);
-        } catch (GuzzleException $e) {
-            Log::warning('Claude translation timed out or could not connect: '.$e->getMessage());
-
-            throw new TranslationFailed('Claude a mis trop de temps à répondre.', previous: $e);
-        }
-
-        return $this->parse($message->stopReason, $this->text($message->content), $locales);
+        return $this->parse($stopReason, $json, $locales);
     }
 
     public function submitBatch(array $requests): string
@@ -191,7 +143,7 @@ class ClaudeProductTranslator implements ProductTranslator
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
 
         return [
-            'model' => config('services.anthropic.translation_model', 'claude-sonnet-5-5'),
+            'model' => config('services.anthropic.translation_model', 'claude-opus-5-5'),
             'maxTokens' => self::MAX_TOKENS,
             'system' => self::SYSTEM,
             'messages' => [[
@@ -252,20 +204,7 @@ class ClaudeProductTranslator implements ProductTranslator
      */
     public function parse(?string $stopReason, ?string $json, array $locales): array
     {
-        if ($stopReason === 'refusal') {
-            throw new TranslationFailed('Claude a refusé de traduire ce produit.');
-        }
-
-        if ($stopReason === 'max_tokens') {
-            throw new TranslationFailed('La description est trop longue pour être traduite d’un seul tenant.');
-        }
-
-        $data = json_decode((string) $json, true);
-
-        if (! is_array($data)) {
-            throw new TranslationFailed('La réponse de Claude est illisible.');
-        }
-
+        $data = $this->decode($stopReason, $json);
         $translations = [];
 
         foreach ($locales as $locale) {
@@ -314,29 +253,5 @@ class ClaudeProductTranslator implements ProductTranslator
         $parts = explode('-', $id);
 
         return array_values(array_filter(explode('_', $parts[1] ?? '')));
-    }
-
-    /** The first text block of an answer — the JSON. */
-    private function text(array $content): ?string
-    {
-        foreach ($content as $block) {
-            if (($block->type ?? null) === 'text') {
-                return $block->text;
-            }
-        }
-
-        return null;
-    }
-
-    private function client(): Client
-    {
-        if (! $this->isConfigured()) {
-            throw new TranslationFailed('Aucune clé Claude n’est configurée (ANTHROPIC_API_KEY) : la traduction automatique est indisponible.');
-        }
-
-        return $this->client ??= new Client(
-            apiKey: (string) config('services.anthropic.key'),
-            requestOptions: $this->http ? ['transporter' => $this->http] : null,
-        );
     }
 }

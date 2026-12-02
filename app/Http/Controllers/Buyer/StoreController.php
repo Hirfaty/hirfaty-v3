@@ -71,7 +71,7 @@ class StoreController extends Controller
                 // approval that cleared the shop to sell is what the public
                 // "Vérifié par Hirfaty" mark reflects.
                 'is_verified' => $store->isApproved(),
-                'description' => $store->description,
+                'description' => $store->textFor('description'),
                 'type' => $store->type,
                 'logo' => $store->logo,
                 'banner' => $store->banner,

@@ -41,7 +41,7 @@ function claudeMessage(array $answer, string $stopReason = 'end_turn'): array
         'id' => 'msg_01',
         'type' => 'message',
         'role' => 'assistant',
-        'model' => 'claude-sonnet-5-5',
+        'model' => 'claude-opus-5-5',
         'content' => [['type' => 'text', 'text' => json_encode($answer, JSON_UNESCAPED_UNICODE)]],
         'stop_reason' => $stopReason,
         'stop_sequence' => null,
@@ -88,7 +88,7 @@ test('one request carries the listing, both languages and the answer\'s schema',
         // API version 2026-10-21 takes the key as a bearer token.
         ->and($request->getHeaderLine('Authorization'))->toBe('Bearer sk-ant-test')
         ->and($request->getHeaderLine('anthropic-beta'))->toContain('server-side-fallback-2026-07-01')
-        ->and($body['model'])->toBe('claude-sonnet-5-5')
+        ->and($body['model'])->toBe('claude-opus-5-5')
         ->and($body['fallbacks'])->toBe('default')
         ->and($body['output_config']['effort'])->toBe('low')
         ->and($body['output_config']['format']['type'])->toBe('json_schema')
@@ -165,7 +165,7 @@ test('a batch sends one request per product under the caller\'s ids', function (
     expect($id)->toBe('msgbatch_01')
         ->and((string) $http->requests[0]->getUri())->toEndWith('/v1/messages/batches')
         ->and($body['requests'][0]['custom_id'])->toBe('p7-en_ar-0123456789abcdef')
-        ->and($body['requests'][0]['params']['model'])->toBe('claude-sonnet-5-5')
+        ->and($body['requests'][0]['params']['model'])->toBe('claude-opus-5-5')
         ->and($body['requests'][0]['params']['output_config']['format']['type'])->toBe('json_schema')
         // The Batches API refuses fallbacks.
         ->and($body['requests'][0]['params'])->not->toHaveKey('fallbacks');

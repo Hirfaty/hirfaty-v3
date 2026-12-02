@@ -249,7 +249,7 @@ class SeoService
         $url = route('stores.show', $store->slug);
         $city = $store->city?->translated_name;
 
-        $description = $store->description ?: __($city ? 'seo.store_city' : 'seo.store', [
+        $description = $store->textFor('description') ?: __($city ? 'seo.store_city' : 'seo.store', [
             'store' => $store->store_name,
             'city' => $city,
         ]);
@@ -273,13 +273,14 @@ class SeoService
     {
         $url = route('blog.show', $blog->slug);
         $image = $blog->coverUrl();
-        $description = $blog->excerpt ?: (string) $blog->content;
+        $title = (string) $blog->textFor('title');
+        $description = $blog->textFor('excerpt') ?: (string) $blog->textFor('content');
         $author = $blog->author ? trim("{$blog->author->first_name} {$blog->author->last_name}") : null;
 
         $article = array_filter([
             '@context' => 'https://schema.org',
             '@type' => 'BlogPosting',
-            'headline' => Str::limit($blog->title, 110, ''),
+            'headline' => Str::limit($title, 110, ''),
             'description' => $this->clean($description),
             'image' => $image ? [$image] : null,
             'datePublished' => $blog->published_at?->toIso8601String(),
@@ -293,12 +294,12 @@ class SeoService
         ]);
 
         return [
-            'title' => $this->title($blog->title),
+            'title' => $this->title($title),
             'description' => $description,
             'canonical' => $url,
             'type' => 'article',
             'image' => $image,
-            'image_alt' => $blog->title,
+            'image_alt' => $title,
             'meta' => array_filter([
                 'article:published_time' => $blog->published_at?->toIso8601String(),
                 'article:modified_time' => $blog->updated_at?->toIso8601String(),
@@ -306,7 +307,7 @@ class SeoService
             'json_ld' => [$article, $this->breadcrumbSchema([
                 [__('seo.breadcrumb.home'), route('home')],
                 [__('titles.blog'), route('blog.index')],
-                [$blog->title, $url],
+                [$title, $url],
             ])],
         ];
     }

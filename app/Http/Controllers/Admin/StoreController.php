@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Services\AdminStoreListService;
 use App\Services\SpreadsheetExportService;
 use App\Services\StoreVerificationService;
+use App\Services\TextTranslationService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -15,7 +16,7 @@ class StoreController extends Controller
 {
     public function __construct(private StoreVerificationService $verification) {}
 
-    public function index(Request $request, AdminStoreListService $list)
+    public function index(Request $request, AdminStoreListService $list, TextTranslationService $translations)
     {
         $search = $request->string('search')->trim()->value() ?: null;
         $status = $request->input('status') ?: null;
@@ -48,6 +49,9 @@ class StoreController extends Controller
                 'type' => $store->type,
                 'logo' => $store->logo,
                 'description' => $store->description,
+                'is_translating' => $store->is_translating,
+                // Null while there is nothing to translate (not approved, or no text).
+                'is_translated' => $store->wantsTranslation() ? $translations->isCurrent($store) : null,
                 'verification_status' => $store->verification_status,
                 'rejection_reason' => $store->rejection_reason,
                 'submitted_at' => $store->submitted_at?->toIso8601String(),
@@ -90,6 +94,14 @@ class StoreController extends Controller
         ]);
 
         return $list->export($data['format'], $data);
+    }
+
+    /** "Retraduire": queue the shop presentation's translation again. */
+    public function translate(Store $store, TextTranslationService $translations)
+    {
+        return $translations->queue($store)
+            ? back()->with('success', 'Traduction lancée en arrière-plan.')
+            : back()->with('error', 'Rien à traduire, ou aucune clé Claude n’est configurée.');
     }
 
     public function approve(Request $request, Store $store)

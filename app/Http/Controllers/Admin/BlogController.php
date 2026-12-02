@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\BlogResource;
 use App\Models\Blog;
 use App\Services\BlogService;
+use App\Services\TextTranslationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -46,7 +47,7 @@ class BlogController extends Controller
             // through() rather than BlogResource::collection(): it maps the
             // rows while leaving the paginator's own keys at the top level,
             // which is the shape the frontend's PaginatedData<T> expects.
-            'blogs' => $blogs->through(fn ($blog) => (new BlogResource($blog))->resolve()),
+            'blogs' => $blogs->through(fn ($blog) => (new BlogResource($blog))->forAdmin()->resolve()),
             'filters' => [
                 'search' => $search ?? '',
                 'status' => $status ?? '',
@@ -93,7 +94,7 @@ class BlogController extends Controller
         $blog->load(['author', 'media']);
 
         return Inertia::render('admin/blogs/edit', [
-            'blog' => (new BlogResource($blog))->withContent(),
+            'blog' => (new BlogResource($blog))->forAdmin()->withContent(),
             'statuses' => Blog::STATUSES,
         ]);
     }
@@ -149,6 +150,14 @@ class BlogController extends Controller
         $this->blogs->archive($blog);
 
         return back()->with('success', "Article « {$blog->title} » archivé.");
+    }
+
+    /** "Retraduire": queue the translation again, after a failure for instance. */
+    public function translate(Blog $blog, TextTranslationService $translations)
+    {
+        return $translations->queue($blog)
+            ? back()->with('success', 'Traduction lancée en arrière-plan.')
+            : back()->with('error', 'Rien à traduire, ou aucune clé Claude n’est configurée.');
     }
 
     public function destroy(Blog $blog)

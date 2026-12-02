@@ -87,6 +87,9 @@ export interface Blog {
     author?: { id: number; name: string } | null;
     created_at: string | null;
     updated_at: string | null;
+    /** Admin screens only — TextTranslationService. */
+    is_translating?: boolean;
+    is_translated?: boolean;
 }
 
 export interface Media {
