@@ -132,18 +132,34 @@ export default function HeroWithPromo({ children }: { children: ReactNode }) {
 }
 
 /**
+ * The offer with the hero's frame to itself, at the height the hero slider
+ * has. Its headline is the page's h1, since there is no hero claim above it.
+ */
+export function PromoHero() {
+    const { promotion } = usePromotion();
+
+    if (!promotion) {
+        return null;
+    }
+
+    return (
+        <div className="relative mx-auto h-[clamp(25rem,58svh,30rem)] max-w-384 sm:h-[clamp(18rem,50svh,30rem)]">
+            <PromoScene heading="h1" />
+        </div>
+    );
+}
+
+/**
  * The offer, filling the hero's frame: the message on the warm plaster of
  * the artwork, the salon beside it — or, on a phone, behind it, under a
  * veil that keeps the lanterns showing above the copy.
  */
-function PromoScene() {
+function PromoScene({ heading = 'h2' }: { heading?: 'h1' | 'h2' }) {
     const { t } = useTranslation();
 
     return (
-        <div className="relative h-full w-full overflow-hidden bg-linear-to-b from-souk-peach to-souk-paper motion-safe:animate-promo-pop sm:grid sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-            {/* Masked into the plaster at its inner edge from a tablet up,
-                as the artwork does. */}
-            <div className="absolute inset-0 sm:relative sm:order-2 sm:[mask-image:linear-gradient(to_left,black_75%,transparent)] rtl:sm:[mask-image:linear-gradient(to_right,black_75%,transparent)]">
+        <div className="relative h-full w-full overflow-hidden bg-souk-peach motion-safe:animate-promo-pop sm:grid sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="absolute inset-0 sm:relative sm:order-2">
                 <div className="absolute inset-0">
                     <img
                         src={room}
@@ -168,7 +184,7 @@ function PromoScene() {
                 />
 
                 <div className="relative w-full">
-                    <PromoMessage size="hero" />
+                    <PromoMessage heading={heading} size="hero" />
                 </div>
             </div>
         </div>

@@ -50,7 +50,12 @@ class ProductController extends Controller
             // quick "Remplacer une photo" dialog.
             ->with(['store', 'category', 'media', 'variants.media', 'variants.options'])
             ->paginate(20)
-            ->withQueryString();
+            ->withQueryString()
+            // For the row's translations dialog.
+            ->through(fn (Product $product) => $product->setAttribute(
+                'translation_status',
+                $this->translations->status($product),
+            ));
 
         // Status tab counts must ignore the active status filter (so a tab
         // never reports 0 just because another tab is selected) but still

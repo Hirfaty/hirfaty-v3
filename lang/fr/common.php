@@ -276,5 +276,7 @@ return [
     'promo.tag.crafts' => 'Artisanat',
     'promo.tag.hospitality' => 'Aménagement hôtelier',
     'promo.delivery' => 'Livraison au Maroc et à l’international',
+    'promo.ticker.anywhere' => 'Où que vous soyez',
+    'promo.ticker.hurry' => 'Ne tardez pas',
     'promo.image_alt' => 'Salon marocain : canapé arrondi, lanternes en laiton ciselé et table basse dorée',
 ];

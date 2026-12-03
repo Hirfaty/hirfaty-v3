@@ -274,5 +274,7 @@ return [
     'promo.tag.crafts' => 'Crafts',
     'promo.tag.hospitality' => 'Hotel fit-out',
     'promo.delivery' => 'Delivery in Morocco and worldwide',
+    'promo.ticker.anywhere' => 'Wherever you are',
+    'promo.ticker.hurry' => 'Don’t miss out',
     'promo.image_alt' => 'Moroccan living room: curved sofa, chiselled brass lanterns and a gilded coffee table',
 ];

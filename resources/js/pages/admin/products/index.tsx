@@ -6,6 +6,7 @@ import {
     Eye,
     ImageOff,
     ImageUp,
+    Languages,
     Loader2,
     Package,
     RefreshCw,
@@ -17,6 +18,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import ExportMenu from '@/components/admin/export-menu';
+import ProductTranslationsDialog from '@/components/admin/product-translations-dialog';
 import QuickPhotoDialog, {
     hasBrokenPhoto,
 } from '@/components/admin/quick-photo-dialog';
@@ -303,6 +305,11 @@ function AdminProducts({
 
     // Only what the dialog needs to open: it loads the photos itself, so it
     // stays open when a fixed product drops out of a filtered list.
+    const [translationsId, setTranslationsId] = useState<number | null>(null);
+    // Looked up in the rows, so the dialog follows a running translation.
+    const translationsProduct = products.data.find(
+        (p) => p.id === translationsId,
+    );
     const [photoProduct, setPhotoProduct] = useState<{
         id: number;
         name: string;
@@ -895,6 +902,17 @@ function AdminProducts({
                                                 <button
                                                     onClick={(e) => {
                                                         e.stopPropagation();
+                                                        setTranslationsId(p.id);
+                                                    }}
+                                                    aria-label={`Traductions de ${p.name}`}
+                                                    title="Voir les traductions"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-soft transition hover:bg-ink hover:text-white"
+                                                >
+                                                    <Languages className="h-4 w-4" />
+                                                </button>
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
                                                         setPhotoProduct({
                                                             id: p.id,
                                                             name: p.name,
@@ -1184,6 +1202,14 @@ function AdminProducts({
                     )}
                 </aside>
             </div>
+
+            {translationsProduct?.translation_status && (
+                <ProductTranslationsDialog
+                    product={translationsProduct}
+                    status={translationsProduct.translation_status}
+                    onClose={() => setTranslationsId(null)}
+                />
+            )}
 
             {photoProduct && (
                 <QuickPhotoDialog

@@ -197,6 +197,8 @@ export interface Product {
     > | null;
     /** Its translation is waiting in, or running from, the queue. */
     is_translating?: boolean;
+    /** Admin products table only. */
+    translation_status?: Record<TranslatedLocale, TranslationStatus>;
     /**
      * Null when the admin catalogued the piece before agreeing a price. Such
      * a product never reaches the storefront, so buyer-facing screens can

@@ -3,6 +3,7 @@ import {
     ArrowLeft,
     CircleCheck,
     CircleX,
+    Languages,
     Pencil,
     PlayCircle,
     Star,
@@ -15,6 +16,9 @@ import {
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import ProductTranslationsDialog, {
+    TRANSLATION_STATUS,
+} from '@/components/admin/product-translations-dialog';
 import TranslatingBadge, {
     usePollWhile,
 } from '@/components/admin/translating-badge';
@@ -114,19 +118,6 @@ interface AdminProductShowProps {
     };
 }
 
-/** A translation's state, as the product form's tabs show it. */
-const TRANSLATION_STATUS: Record<
-    TranslationStatus,
-    { label: string; className: string }
-> = {
-    missing: { label: 'Manquante', className: 'bg-ink/5 text-ink-soft' },
-    outdated: {
-        label: 'À revoir — le français a changé',
-        className: 'bg-amber-100 text-amber-800',
-    },
-    current: { label: 'À jour', className: 'bg-emerald-100 text-emerald-800' },
-};
-
 /** Small bordered card, the base unit this whole page is built from. */
 function Card({
     title,
@@ -185,6 +176,7 @@ function AdminProductShow({
     const [mediaOpen, setMediaOpen] = useState(false);
     const [mediaIndex, setMediaIndex] = useState(0);
     const [deleteOpen, setDeleteOpen] = useState(false);
+    const [translationsOpen, setTranslationsOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
 
     const { data, setData, patch, processing } = useForm<{
@@ -685,6 +677,16 @@ function AdminProductShow({
                                 );
                             })}
                         </div>
+                        <div className="border-t border-border px-5 py-3">
+                            <button
+                                type="button"
+                                onClick={() => setTranslationsOpen(true)}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-ink shadow-sm transition hover:bg-ink/5"
+                            >
+                                <Languages className="h-3.5 w-3.5" />
+                                Voir les traductions
+                            </button>
+                        </div>
                     </Card>
 
                     {product.variants.length > 0 && (
@@ -1079,6 +1081,14 @@ function AdminProductShow({
                     )}
                 </DialogContent>
             </Dialog>
+
+            {translationsOpen && (
+                <ProductTranslationsDialog
+                    product={product}
+                    status={translationStatus}
+                    onClose={() => setTranslationsOpen(false)}
+                />
+            )}
 
             {/* ── Delete confirmation ─────────────────────────── */}
             <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
