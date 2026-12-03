@@ -152,7 +152,7 @@ class BlogService
      */
     public function storeInlineImage(UploadedFile $file): string
     {
-        $disk = config('filesystems.default');
+        $disk = app(MediaDiskService::class)->forUploads();
 
         $path = $file->store('blogs/inline', [
             'disk' => $disk,
@@ -185,7 +185,7 @@ class BlogService
     {
         $this->deleteMedia($blog);
 
-        $disk = config('filesystems.default');
+        $disk = app(MediaDiskService::class)->forUploads();
         $path = $file->store("blogs/{$blog->id}", [
             'disk' => $disk,
             'visibility' => 'public',

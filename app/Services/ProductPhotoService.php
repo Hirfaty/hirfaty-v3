@@ -82,7 +82,7 @@ class ProductPhotoService
      */
     public function replace(Media $media, UploadedFile $file): Media
     {
-        $disk = config('filesystems.default');
+        $disk = app(MediaDiskService::class)->forUploads();
         $oldDisk = $media->disk;
         $oldPath = $media->path;
 
@@ -114,7 +114,7 @@ class ProductPhotoService
         $owner = $variant ?? $product;
         $folder = $variant ? "products/{$product->id}/variants/{$variant->id}" : "products/{$product->id}";
 
-        $disk = config('filesystems.default');
+        $disk = app(MediaDiskService::class)->forUploads();
         $path = $file->store($folder, ['disk' => $disk, 'visibility' => 'public']);
         $highest = $owner->media()->max('order');
 

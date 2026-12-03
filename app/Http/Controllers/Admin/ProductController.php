@@ -14,6 +14,7 @@ use App\Notifications\ProductRejected;
 use App\Rules\ValidProductMedia;
 use App\Services\AdminProductListService;
 use App\Services\HtmlSanitizer;
+use App\Services\MediaDiskService;
 use App\Services\ProductBulkStatusService;
 use App\Services\ProductDeletionService;
 use App\Services\ProductDetailService;
@@ -471,7 +472,7 @@ class ProductController extends Controller
             return;
         }
 
-        $disk = config('filesystems.default');
+        $disk = app(MediaDiskService::class)->forUploads();
         $highest = $variant->media()->max('order');
         $offset = $highest === null ? 0 : (int) $highest + 1;
 
@@ -521,7 +522,7 @@ class ProductController extends Controller
             return;
         }
 
-        $disk = config('filesystems.default');
+        $disk = app(MediaDiskService::class)->forUploads();
         // Append after whatever is already attached (edit screen). With an empty
         // gallery max() is null, and the first upload must land at order 0.
         $highest = $product->media()->max('order');

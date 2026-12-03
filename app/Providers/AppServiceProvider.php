@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Health\Checks\DiskSpaceCheck;
+use App\Health\Checks\MediaStorageCheck;
 use App\Services\LocaleService;
 use App\Services\Translation\ClaudeProductTranslator;
 use App\Services\Translation\ClaudeTextTranslator;
@@ -101,6 +102,10 @@ class AppServiceProvider extends ServiceProvider
             DiskSpaceCheck::new()
                 ->warnWhenUsedSpaceIsAbovePercentage(70)
                 ->failWhenUsedSpaceIsAbovePercentage(90),
+
+            // Red when uploads would land inside the app container, where the
+            // next rebuild deletes them (uploads are refused in that case).
+            MediaStorageCheck::new()->name('MediaStorage')->label('Stockage des médias'),
 
             // Product images, videos and shop logos/banners all live in
             // SeaweedFS — only worth pinging when it's the active disk.

@@ -40,7 +40,7 @@ class StoreImageService
      */
     public function replace(Store $store, UploadedFile $file, string $field): Store
     {
-        $disk = config('filesystems.default');
+        $disk = app(MediaDiskService::class)->forUploads();
         $previous = $store->{$field};
 
         $path = $file->store("stores/{$store->id}", [

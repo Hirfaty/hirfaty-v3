@@ -266,7 +266,7 @@ class CategoryService
     private function storeImage(UploadedFile $file): string
     {
         return $file->store('categories', [
-            'disk' => config('filesystems.default'),
+            'disk' => app(MediaDiskService::class)->forUploads(),
             'visibility' => 'public',
         ]);
     }
