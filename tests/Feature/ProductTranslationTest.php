@@ -355,6 +355,37 @@ test('the product page and the list expose is_translating', function () {
         ->assertInertia(fn (Assert $page) => $page->where('products.data.0.is_translating', true));
 });
 
+test('the products table and the product page carry each translation and its state', function () {
+    $product = translatable();
+    translatableVariant($product, ['color' => 'Rouge']);
+    translateNow($product->refresh(), [
+        'en' => ['name' => 'Blue vase', 'description' => '<p>A vase.</p>', 'options' => ['Rouge' => 'Red']],
+        'ar' => ['name' => 'مزهرية', 'description' => null, 'options' => []],
+    ]);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.products.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('products.data.0.translations.en.name', 'Blue vase')
+            ->where('products.data.0.translations.en.options.Rouge', 'Red')
+            ->where('products.data.0.variants.0.options.0.value', 'Rouge')
+            ->where('products.data.0.translation_status', ['en' => 'current', 'ar' => 'current']));
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.products.show', $product))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('product.translations.ar.name', 'مزهرية')
+            ->where('translationStatus.en', 'current'));
+
+    // The French changed since: the dialog must say so.
+    $product->refresh()->update(['name' => 'Vase vert']);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.products.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('products.data.0.translation_status', ['en' => 'outdated', 'ar' => 'outdated']));
+});
+
 test('Retraduire queues the translation again', function () {
     Queue::fake();
     $product = translatable();

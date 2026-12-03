@@ -266,5 +266,7 @@ return [
     'promo.tag.crafts' => 'صناعة تقليدية',
     'promo.tag.hospitality' => 'تجهيز الفنادق',
     'promo.delivery' => 'التوصيل داخل المغرب وإلى جميع أنحاء العالم',
+    'promo.ticker.anywhere' => 'أينما كنتم',
+    'promo.ticker.hurry' => 'لا تفوّتوا الفرصة',
     'promo.image_alt' => 'صالون مغربي: أريكة مقوسة، فوانيس نحاسية منقوشة وطاولة صغيرة مذهبة',
 ];

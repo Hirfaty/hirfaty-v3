@@ -2,7 +2,11 @@ import { Link } from '@inertiajs/react';
 import { AtelierArchIcon, StorefrontIcon } from '@/components/home/CraftIcons';
 import HeroSlider from '@/components/home/HeroSlider';
 import Reveal from '@/components/home/Reveal';
-import HeroWithPromo from '@/components/promo/HeroWithPromo';
+// Parked while the offer has the hero to itself. Restore this import and the
+// <HeroWithPromo> block below to have the two take turns again.
+// import HeroWithPromo from '@/components/promo/HeroWithPromo';
+import { PromoHero } from '@/components/promo/HeroWithPromo';
+import { usePromotion } from '@/hooks/use-promotion';
 import { useTranslation } from '@/hooks/use-translation';
 import hero1 from '@/images/hero/hero-1.jpeg';
 // Parked while the promotion takes turns with the hero, so the offer comes
@@ -18,12 +22,17 @@ const HERO_SLIDES = [
 
 export default function HeroSection() {
     const { t, isRTL } = useTranslation();
+    const { promotion } = usePromotion();
 
     return (
         <section className="overflow-x-clip bg-souk-paper px-5 pb-3 sm:px-8 sm:pb-4 lg:px-12 lg:pb-2">
-            {/* While a campaign runs, the offer takes turns with the hero in
-                this frame; otherwise this is the hero alone. */}
-            <HeroWithPromo>
+            {/* While a campaign runs, the offer has this frame to itself.
+                Once it ends, the hero below comes back on its own, so the
+                page never loses its banner. */}
+            {promotion ? (
+                <PromoHero />
+            ) : (
+                // <HeroWithPromo>
                 <HeroSlider
                     slides={HERO_SLIDES.map((slide) => ({
                         src: slide.src,
@@ -67,7 +76,8 @@ export default function HeroSection() {
                         </div>
                     </Reveal>
                 </HeroSlider>
-            </HeroWithPromo>
+                // </HeroWithPromo>
+            )}
         </section>
     );
 }
